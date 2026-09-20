@@ -1,5 +1,6 @@
 import { useLocale } from "../i18n/LocaleProvider.jsx";
 import SocialLinks from "./SocialLinks.jsx";
+import { businessAddress, businessMapsUrl } from "../data/business-location.js";
 import logoPng from "../assets/Logo BIMCode Solutions 4 Final.png";
 
 export default function Footer() {
@@ -63,10 +64,18 @@ export default function Footer() {
         <div className="flex flex-col items-center gap-2 md:items-start">
           <SocialLinks />
           <a
-            href="mailto:bimcodesolutions@gmail.com"
+            href="mailto:emin@bimcodesolutions.com"
             className="transition hover:text-[#4f6a7d] dark:hover:text-[#9bb6c9]"
           >
-            {t("bimcodesolutions@gmail.com")}
+            {t("emin@bimcodesolutions.com")}
+          </a>
+          <a
+            href={businessMapsUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="max-w-xs text-center transition hover:text-[#4f6a7d] dark:hover:text-[#9bb6c9] md:text-left"
+          >
+            {businessAddress}
           </a>
         </div>
         <p className="text-center md:text-left">

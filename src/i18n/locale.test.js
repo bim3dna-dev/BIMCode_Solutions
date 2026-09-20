@@ -139,14 +139,13 @@ test("localized audit labels and summaries never mutate canonical payload values
 test("footer destinations match the supplied public links without a guessed YouTube channel", () => {
   assert.deepEqual(
     socialLinks.map(({ name }) => name),
-    ["LinkedIn", "X", "Instagram", "XING"],
+    ["LinkedIn", "X", "XING"],
   );
   assert.deepEqual(
     socialLinks.map(({ url }) => url),
     [
       "https://www.linkedin.com/in/emin-avdovic-90210/",
       "https://x.com/bimcodesolution",
-      "https://www.instagram.com/bimcode_solutions_/",
       "https://www.xing.com/discover/your-posts",
     ],
   );

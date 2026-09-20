@@ -1,10 +1,9 @@
-import { Instagram, Linkedin } from "lucide-react";
+import { Linkedin } from "lucide-react";
 import { socialLinks } from "../data/social-links.js";
 import { useLocale } from "../i18n/LocaleProvider.jsx";
 
 function Icon({ name }) {
   if (name === "linkedin") return <Linkedin size={19} aria-hidden="true" />;
-  if (name === "instagram") return <Instagram size={19} aria-hidden="true" />;
   return (
     <svg
       width="19"

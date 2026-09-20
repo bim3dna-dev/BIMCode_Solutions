@@ -1,8 +1,9 @@
 import { useLocale } from "../i18n/LocaleProvider.jsx";
+import { businessAddress, businessMapsUrl } from "../data/business-location.js";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 
-const contactEmail = "bimcodesolutions@gmail.com";
+const contactEmail = "emin@bimcodesolutions.com";
 const validIntents = ["audit", "tool", "retainer"];
 
 const initialForm = {
@@ -80,7 +81,7 @@ export default function ContactSection() {
       setStatus({
         type: "success",
         message:
-          "Your email app should open with the inquiry prefilled. Please send it to complete the request.",
+          "Your email app should open with the inquiry prefilled. If it does not open, email emin@bimcodesolutions.com directly.",
       });
       return;
     }
@@ -110,7 +111,7 @@ export default function ContactSection() {
       setStatus({
         type: "error",
         message:
-          "We could not send the form automatically. Please email bimcodesolutions@gmail.com or try again in a moment.",
+          "We could not send the form automatically. Please email emin@bimcodesolutions.com or try again in a moment.",
       });
     } finally {
       setIsSubmitting(false);
@@ -152,9 +153,17 @@ export default function ContactSection() {
               </div>
               <p className="mt-2">
                 {t(
-                  "bimcodesolutions@gmail.com / Remote delivery / Python, Dynamo, pyRevit, Revit API, and AI-assisted workflows",
+                  "emin@bimcodesolutions.com / Remote delivery / Python, Dynamo, pyRevit, Revit API, and AI-assisted workflows",
                 )}
               </p>
+              <a
+                href={businessMapsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="mt-3 inline-block underline decoration-slate-300 underline-offset-4 transition hover:text-brand-600 dark:decoration-slate-600 dark:hover:text-brand-300"
+              >
+                {businessAddress}
+              </a>
             </div>
           </div>
         </div>

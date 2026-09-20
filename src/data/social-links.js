@@ -7,11 +7,6 @@ export const socialLinks = [
   },
   { name: "X", url: "https://x.com/bimcodesolution", icon: "x" },
   {
-    name: "Instagram",
-    url: "https://www.instagram.com/bimcode_solutions_/",
-    icon: "instagram",
-  },
-  {
     name: "XING",
     url: "https://www.xing.com/discover/your-posts",
     icon: "xing",

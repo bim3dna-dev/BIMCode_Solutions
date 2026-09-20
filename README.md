@@ -107,4 +107,4 @@ English is the first-visit default. The header's native language select persists
 
 Audit labels, options, explanatory text, and errors are localized at display time. Canonical enum values and intake normalization remain unchanged. User-entered content and generated Astra prose are not translated; non-English UI includes an English-assessment note. Multilingual AI output is deferred. Native browser validation UI follows browser settings.
 
-Footer destinations live in `src/data/social-links.js`. LinkedIn, X, Instagram, and the owner-supplied XING destination open in new tabs with accessible labels. YouTube is omitted until a verified public channel URL is supplied; the existing homepage video is not a channel URL. Social posting remains manual/approval-based until M7.
+Footer destinations live in `src/data/social-links.js`. LinkedIn, X, and the owner-supplied XING destination open in new tabs with accessible labels. YouTube is omitted until a verified public channel URL is supplied; the existing homepage video is not a channel URL. Social posting remains manual/approval-based until M7.
