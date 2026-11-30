@@ -1,19 +1,18 @@
 # BIMCode Solutions — Project State
 
-Current status: **M3 validated Preview integrated into main; Production activation readiness prepared; manual environment/redeploy/smoke validation PENDING**. M4 not started.
+**M4.2 AI Audit-to-Consultation Handoff is ready for Preview acceptance on `feature/m4-audit-handoff`.** Deployed M4.2 acceptance and email delivery are pending. The M3 integration and earlier milestone records below are historical.
 
 ## Metadata
 
-- Last updated: 2026-09-13 (Europe/Sarajevo).
-- Current branch: `main`.
+- Last updated 2026-11-30 (Europe/Sarajevo).
+- M4.2 branch `feature/m4-audit-handoff` starts at `main` commit `fb85e268f92a5aaf63f01d7d0074cea16f933cb6`. M4.0 technical acceptance is recorded separately on `feature/m4-analytics` at `802d262e818b295b3cee0e1a4d231f40458754e3`.
 - Latest relevant commit / M1 checkpoint: `fe2b496dd89fc0e12579e469debd961e1dd83430` — Milestone M1 complete... . Already existed at session start; `git push origin main` succeeded with `Everything up-to-date` on 2026-09-12. No duplicate commit or history rewrite.
 - M0 checkpoint: `4f279634a871ba2cab7dcc282be750e45e645774`, separately committed and pushed.
 - M1.1 checkpoint: `22708f8ad3958b5fb9e5e7ede764a066ef494867` — docs: define distribution and workflow video strategy. Committed separately and successfully pushed to `origin/main` on 2026-09-12.
 - Completed milestone: M1.2 — Production Workflow Demo. Complete; the owner confirmed manual production review passed. Implementation commit: `4958435ee94592419561f6eb567a9cf687b71249`. The public video URL dependency is resolved.
-- Current milestone: M2.3 Social Footer + Header Language Selector; complete locally, not committed or deployed.
+- M2.3 checkpoint covered the social footer and four-language site.
 - Prior committed checkpoint: `96871e1` (M2.1 local preparation). This local validation checkpoint follows it with `chore: prepare Astra audit production activation`; resolve its hash with `git log -1`.
-- Active next step: review the M2.3 four-language site and social footer, then authorize a release. M3 remains next and unstarted.
-- Next milestone after M2 activation/validation: M3 — Dynamic Diagnostic Interview. Not started.
+- Active next step is the [M4.2 intercepted Preview acceptance](docs/AUDIT_CONSULTATION.md#preview-acceptance) on the matching deployment SHA.
 - This file is the canonical handoff; do not rely on chat history.
 
 ## Production State
@@ -70,7 +69,15 @@ Implemented locally: POST `/api/audit/analyze`, official OpenAI Responses SDK, s
 
 Implemented locally with a server-owned, bounded interview and unchanged final assessment schema. Manual live/Preview validation and M3 Production activation remain pending; see the M3 handoff below.
 
-### M4 — Automation Report and ROI Engine
+### M4.2 — AI Audit-to-Consultation Handoff
+
+Visitors can request a consultation from a validated assessment on `/audit`. The in-memory review starts with editable intake details. Accepted clarification answers, feasibility, opportunities, recommendations and risks/unknowns each require selection. The visitor authorizes the reviewed content and explicitly sends it using the existing eight-field contact contract. The initial workflow summary uses intake text alone. [Architecture, limits, lifecycle and failure handling](docs/AUDIT_CONSULTATION.md)
+
+Offline validation used 69 Node tests, including 43 audit server and security regressions, and six browser scenarios with intercepted audit and contact requests. Browser coverage includes edited and omitted fields, consent, duplicate prevention, error recovery, the missing-endpoint link, private data boundaries, four languages, both themes and 360/1366 px layouts. The production build, SPA/API route checks, diff hygiene and secret-pattern scan passed. The repository's pre-existing missing ESLint configuration still prevents `npm run lint`.
+
+The default local production build exercises the missing-endpoint fallback. The browser suite also builds with a synthetic contact endpoint to exercise the send path. The Preview gate requires access to the feature deployment and its existing Formspree configuration. Actual mailbox delivery requires separate authorization. The release scope is the feature branch only.
+
+### M4 — Automation Report and ROI Engine (earlier roadmap)
 
 Not started. Produce workflow summary, automation feasibility and score, current manual effort, estimated annual effort, potential savings, assumptions, technical architecture, deterministic versus AI responsibilities, estimated implementation complexity, and recommended BIMCode engagement. Calculate arithmetic and ROI deterministically in application code whenever possible.
 

@@ -26,6 +26,7 @@ npm test
 - `preview`: serves the production build locally; build first. This is not a production server.
 - `lint`: invokes `eslint .`; the repository currently lacks ESLint configuration. See `PROJECT_STATE.md` for validation results.
 - `npm test`: Node's built-in test runner for intake, server boundary, output validation, and mocked SDK transport. No live model call or browser dependency is required.
+- `npm run test:handoff:browser` exercises the consultation review and manual contact form in Chromium with synthetic data and intercepted requests. The [handoff runbook](docs/AUDIT_CONSULTATION.md#preview-acceptance) includes browser setup and the equivalent Preview check.
 - For local API development, use Node 22.12+ (validated on Node 24), copy `.env.example` to ignored `.env.local`, and run `npm run dev:api` in a second terminal alongside `npm run dev`. Vite proxies `/api` to the local-only adapter on `127.0.0.1:3001`. Set `AUDIT_ALLOWED_ORIGIN` to the exact Vite browser origin, including its port. `npm run preview` serves only built frontend assets; it does not run Vercel functions.
 - `npm run test:live` is an explicit **billable** provider smoke test using synthetic workflow data. It requires a server-side key and never runs with `npm test`. See [Audit backend operations](docs/AUDIT_BACKEND.md).
 
@@ -35,7 +36,7 @@ No environment variables are needed for installation, frontend builds, or offlin
 
 | Variable | Required | Behavior |
 | --- | --- | --- |
-| `VITE_CONTACT_FORM_ENDPOINT` | No | Public JSON POST endpoint. Empty/absent opens a prefilled email in the visitor's email application; the visitor must send it. |
+| `VITE_CONTACT_FORM_ENDPOINT` | No | Public JSON POST endpoint for both contact paths. With no endpoint, manual inquiries open a prefilled email on submit. The assessment review offers a plain email link. |
 | `OPENAI_API_KEY` | For analysis | Server-side secret only; never use a `VITE_` prefix or commit a real key. |
 | `OPENAI_MODEL` | No | Server-selected model, default `gpt-6-astra`. Client model overrides are rejected. |
 | `AUDIT_ANALYSIS_ENABLED` | For analysis | Defaults to disabled. Set exactly `true` only after model access and production rate limiting are verified. |
@@ -48,7 +49,7 @@ Copy `.env.example` to ignored `.env.local` for local configuration. Restart the
 
 `src/sections/ContactSection.jsx` handles inquiry types `audit`, `tool`, and `retainer`, required name/email/workflow fields, optional company, submission feedback, and the email fallback. Query parameters such as `/?inquiry=tool#contact` select the inquiry type. JSON fields are `inquiryType`, `intent`, `fullName`, `email`, `company`, `workflowToAutomate`, `timestamp`, and `source`. The endpoint must accept JSON and allow the website origin through CORS. Failed endpoint requests show an error and contact email; they do not automatically send email.
 
-No Formspree SDK, Formspree-specific endpoint, or integration exists in the checked-in source. The actual production endpoint/provider and delivery are unverified.
+The public endpoint can point to the existing Formspree form. Both paths use the same eight JSON fields. The assessment review requests a JSON acknowledgment. The endpoint is selected at build time and mailbox delivery requires independent confirmation.
 
 ## Architecture
 
@@ -61,6 +62,8 @@ No Formspree SDK, Formspree-specific endpoint, or integration exists in the chec
 | `src/sections/` | Homepage sections and contact form; not all sections are mounted |
 | `src/data/content.js` | Static offers, solutions, benefits, outcomes, services, blog posts |
 | `src/features/audit/` | Intake options, validation, normalization, JSDoc model, and model tests |
+| `src/features/audit/ConsultationHandoff.jsx`, `consultation-handoff.js` | Same-page consultation review and the versioned sharing contract |
+| `src/features/contact/inquiry.js` | Contact payload, JSON transport and manual email formatting |
 | `shared/` | Shared intake enums/limits, strict normalized input and assessment schemas |
 | `api/audit/analyze.js`, `api/audit/interview.js` | Vercel Node.js assessment and interview entry points |
 | `server/audit/` | Bounded request handling, provider boundary/instructions, safe usage logging, offline tests |
@@ -79,6 +82,8 @@ Routes: `/`, `/solutions`, `/case-study`, `/blog`, `/blog/:slug`, `/audit`. `/pr
 The Audit flow is intake -> review -> explicit Analyze Workflow -> zero to four focused diagnostic questions -> technical assessment. The browser starts `/api/audit/interview` with a normalized intake and a random idempotency ID, then sends only the session/question IDs and each answer. `/api/audit/analyze` takes the ready interview ID. The server owns history, strips contact identity, caps decision calls at four and final calls at one, and validates all outputs. Original form data stays intact on interview restart; draft/result state clears on navigation or refresh. Free text is not automatically anonymized. No lead is silently submitted. The manual-review CTA still opens `/?inquiry=audit#contact` without transferring intake details. No ROI arithmetic is implemented.
 
 M3 requires an externally configured **shared Redis REST store**, using the existing platform `fetch` rather than another SDK. Workflow context, diagnostic answers, and the cached assessment expire after 30 minutes; contact fields are never stored there. See [M3 operations and Preview gates](docs/AUDIT_BACKEND.md#m3-dynamic-diagnostic-interview) for provisioning, WAF limits, failure/retry behavior, and explicit manual live tests. Offline tests use mocked storage and provider transport and need no credentials.
+
+After a successful assessment, visitors can open **Request a Consultation About This Assessment** on `/audit`. They can edit their intake details and choose individual assessment sections, then authorize and send the inquiry. The general contact form is available independently. See the [handoff contract, privacy boundaries and acceptance procedure](docs/AUDIT_CONSULTATION.md).
 
 **M3 is not activated or deployed by this change.** Keep `AUDIT_INTERVIEW_ENABLED=false` until Preview has its state store, origin, Redis interview limiting and the existing analyze WAF rule. The M3 frontend requires those services; do not deploy it to Production before validation. With the flag off, the existing M2 final API contract remains available, but the new interview route fails closed. With it on, the final endpoint requires a ready server session and rejects legacy direct-intake requests.
 

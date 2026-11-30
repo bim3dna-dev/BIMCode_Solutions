@@ -1,5 +1,6 @@
 import { useLocale } from "../../i18n/LocaleProvider.jsx";
 import { useEffect, useRef, useState } from "react";
+import ConsultationHandoff from "./ConsultationHandoff.jsx";
 import {
   createInterviewClient,
   initialInterviewState,
@@ -17,6 +18,7 @@ export default function AuditAnalysis({ submission, onBusyChange }) {
   const [state, setState] = useState(initialInterviewState);
   const { busy, error, result, question, questionNumber, started } = state;
   const [answer, setAnswer] = useState("");
+  const [sendingConsultation, setSendingConsultation] = useState(false);
   const client = useRef(null);
   const resultHeading = useRef(null);
   const questionHeading = useRef(null);
@@ -28,8 +30,8 @@ export default function AuditAnalysis({ submission, onBusyChange }) {
     };
   }, [submission, onBusyChange]);
   useEffect(() => {
-    onBusyChange(busy);
-  }, [busy, onBusyChange]);
+    onBusyChange(busy || sendingConsultation);
+  }, [busy, sendingConsultation, onBusyChange]);
   useEffect(() => {
     if (result) resultHeading.current?.focus();
   }, [result]);
@@ -190,6 +192,12 @@ export default function AuditAnalysis({ submission, onBusyChange }) {
           <p className="mt-5 whitespace-pre-wrap break-words leading-relaxed">
             <span lang="en">{result.summary}</span>
           </p>
+          <ConsultationHandoff
+            submission={submission}
+            result={result}
+            answers={state.clarificationAnswers}
+            onSendingChange={setSendingConsultation}
+          />
           <div className="mt-6 rounded-2xl border border-slate-200 p-5 dark:border-slate-700">
             <h4 className="text-lg font-semibold">
               {t("Automation feasibility:")}{" "}
@@ -309,7 +317,7 @@ export default function AuditAnalysis({ submission, onBusyChange }) {
       {started && (
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || sendingConsultation}
           onClick={restart}
           className="mt-5 rounded-xl border border-slate-300 px-5 py-3 text-sm disabled:opacity-60 dark:border-slate-600"
         >

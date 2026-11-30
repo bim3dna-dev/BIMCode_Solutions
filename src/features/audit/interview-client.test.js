@@ -56,6 +56,7 @@ test("client zero-question flow invokes final once with only the session ID", as
   assert.deepEqual(h.calls[1].body, { interviewId });
   assert.deepEqual(h.state().result, validResult());
   assert.equal(h.state().busy, false);
+  assert.deepEqual(h.state().clarificationAnswers, []);
 });
 
 test("client answer and skip send no invented history; restart clears progress and preserves intake", async () => {
@@ -86,12 +87,38 @@ test("client answer and skip send no invented history; restart clears progress a
   await h.client.answer("", true);
   assert.equal(h.calls[2].body.skipped, true);
   assert.equal(h.calls[2].body.answer, "");
+  assert.deepEqual(h.state().clarificationAnswers, [
+    { question: question.question.text, answer: "BIM lead approval" },
+  ]);
   h.client.restart();
   assert.deepEqual(h.state(), initialInterviewState());
   assert.deepEqual(h.submission, validInput());
   await h.client.start();
   assert.notEqual(h.calls[0].body.requestId, h.calls[4].body.requestId);
   assert.deepEqual(h.calls[4].body.input, h.submission);
+});
+
+test("consultation context retains only accepted answer text once across answer and final retries", async () => {
+  const h = harness([
+    Response.json(question),
+    new Response(null, { status: 503 }),
+    Response.json(ready),
+    new Response(null, { status: 502 }),
+    Response.json({ result: validResult() }),
+  ]);
+  await h.client.start();
+  await h.client.answer("  Reviewed answer  ");
+  assert.deepEqual(h.state().clarificationAnswers, []);
+  await h.client.retry();
+  const expected = [
+    { question: question.question.text, answer: "Reviewed answer" },
+  ];
+  assert.deepEqual(h.state().clarificationAnswers, expected);
+  await h.client.retry();
+  assert.deepEqual(h.state().clarificationAnswers, expected);
+  assert.deepEqual(h.calls.at(-1).body, { interviewId });
+  h.client.restart();
+  assert.deepEqual(h.state().clarificationAnswers, []);
 });
 
 test("duplicate clicks blocked; restart/dispose discard late network results", async () => {

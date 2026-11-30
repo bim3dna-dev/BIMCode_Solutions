@@ -1,4 +1,7 @@
-import { interviewReplySchema } from "../../../shared/audit-interview.js";
+import {
+  interviewReplySchema,
+  MAX_QUESTIONS,
+} from "../../../shared/audit-interview.js";
 import { auditResultSchema } from "../../../shared/audit-result.js";
 import { analysisErrorMessage, genericError } from "./analysis-errors.js";
 
@@ -7,6 +10,7 @@ export const initialInterviewState = () => ({
   error: "",
   question: null,
   questionNumber: 0,
+  clarificationAnswers: [],
   result: null,
   started: false,
 });
@@ -56,9 +60,22 @@ export function createInterviewClient({
       if (path === "/api/audit/interview") {
         const reply = interviewReplySchema.parse(body);
         interviewId = reply.interviewId;
+        const answers = state.clarificationAnswers;
+        const acceptedAnswer =
+          payload.action === "answer" &&
+          !payload.skipped &&
+          state.question?.id === payload.questionId &&
+          reply.question?.id !== payload.questionId &&
+          answers.length < MAX_QUESTIONS;
         update({
           question: reply.question,
           questionNumber: reply.questionNumber,
+          clarificationAnswers: acceptedAnswer
+            ? [
+                ...answers,
+                { question: state.question.text, answer: payload.answer },
+              ]
+            : answers,
         });
         if (reply.status === "needs_clarification") return;
         body = await request("/api/audit/analyze", { interviewId });
