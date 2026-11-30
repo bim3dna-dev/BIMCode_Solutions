@@ -1,19 +1,16 @@
 # BIMCode Solutions — Project State
 
-Current status: **M3 validated Preview integrated into main; Production activation readiness prepared; manual environment/redeploy/smoke validation PENDING**. M4 not started.
+**M4.0 Website Analytics and Measurement Foundation is ready for Preview verification.** Deployed analytics receipt is pending. The last recorded M3 status is Preview validated and integrated into main, with manual Production activation and smoke validation pending.
 
 ## Metadata
 
-- Last updated: 2026-09-13 (Europe/Sarajevo).
-- Current branch: `main`.
+- Updated 2026-11-30 (Europe/Sarajevo).
+- M4.0 branch `feature/m4-analytics` starts at main commit `fb85e268f92a5aaf63f01d7d0074cea16f933cb6`.
 - Latest relevant commit / M1 checkpoint: `fe2b496dd89fc0e12579e469debd961e1dd83430` — Milestone M1 complete... . Already existed at session start; `git push origin main` succeeded with `Everything up-to-date` on 2026-09-12. No duplicate commit or history rewrite.
 - M0 checkpoint: `4f279634a871ba2cab7dcc282be750e45e645774`, separately committed and pushed.
 - M1.1 checkpoint: `22708f8ad3958b5fb9e5e7ede764a066ef494867` — docs: define distribution and workflow video strategy. Committed separately and successfully pushed to `origin/main` on 2026-09-12.
 - Completed milestone: M1.2 — Production Workflow Demo. Complete; the owner confirmed manual production review passed. Implementation commit: `4958435ee94592419561f6eb567a9cf687b71249`. The public video URL dependency is resolved.
-- Current milestone: M2.3 Social Footer + Header Language Selector; complete locally, not committed or deployed.
-- Prior committed checkpoint: `96871e1` (M2.1 local preparation). This local validation checkpoint follows it with `chore: prepare Astra audit production activation`; resolve its hash with `git log -1`.
-- Active next step: review the M2.3 four-language site and social footer, then authorize a release. M3 remains next and unstarted.
-- Next milestone after M2 activation/validation: M3 — Dynamic Diagnostic Interview. Not started.
+- The next M4.0 check is to verify pageviews in the Vercel dashboard for the feature branch's Preview deployment. [Preview procedure](README.md#web-analytics-and-preview-verification)
 - This file is the canonical handoff; do not rely on chat history.
 
 ## Production State
@@ -69,6 +66,16 @@ Implemented locally: POST `/api/audit/analyze`, official OpenAI Responses SDK, s
 ### M3 — Dynamic Diagnostic Interview
 
 Implemented locally with a server-owned, bounded interview and unchanged final assessment schema. Manual live/Preview validation and M3 Production activation remain pending; see the M3 handoff below.
+
+### M4.0 — Website Analytics and Measurement Foundation
+
+The React root uses `@vercel/analytics` 2.0.1 to measure published pageviews. The router supplies the page path. URL queries, fragments, unknown paths and detailed inbound referrers are excluded. The README records the visitor privacy disclosure update and the first-party requests to check on Preview.
+
+Local validation passed all 67 offline tests and the production build. Vercel rewrite normalization passed for eight SPA paths and six reserved paths. A browser running the built site and Vercel's collector against a local receiver produced one script load and five views across the initial visit, two links, Back and Forward. Redirects recorded their destinations once. Form edits, locale, theme and fragment changes produced no additional views. A synthetic saved identity suppressed pageviews on both initial load and navigation.
+
+The whitespace check and secret-pattern scan passed, including the browser bundle. `.env.local` is ignored and untracked. The existing lint command still lacks an ESLint configuration.
+
+Feature-branch Preview verification is pending. Production release requires separate authorization. The report and ROI engine below remains a future milestone.
 
 ### M4 — Automation Report and ROI Engine
 

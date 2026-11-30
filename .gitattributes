@@ -1,0 +1,2 @@
+# Vite copies line endings from this entry into the tracked dist/index.html.
+/index.html text eol=lf

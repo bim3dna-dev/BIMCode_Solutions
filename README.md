@@ -25,7 +25,7 @@ npm test
 - `build`: produces static assets in `dist/`.
 - `preview`: serves the production build locally; build first. This is not a production server.
 - `lint`: invokes `eslint .`; the repository currently lacks ESLint configuration. See `PROJECT_STATE.md` for validation results.
-- `npm test`: Node's built-in test runner for intake, server boundary, output validation, and mocked SDK transport. No live model call or browser dependency is required.
+- `npm test` runs the offline audit, localization, analytics privacy and routing tests with Node's built-in test runner.
 - For local API development, use Node 22.12+ (validated on Node 24), copy `.env.example` to ignored `.env.local`, and run `npm run dev:api` in a second terminal alongside `npm run dev`. Vite proxies `/api` to the local-only adapter on `127.0.0.1:3001`. Set `AUDIT_ALLOWED_ORIGIN` to the exact Vite browser origin, including its port. `npm run preview` serves only built frontend assets; it does not run Vercel functions.
 - `npm run test:live` is an explicit **billable** provider smoke test using synthetic workflow data. It requires a server-side key and never runs with `npm test`. See [Audit backend operations](docs/AUDIT_BACKEND.md).
 
@@ -84,11 +84,27 @@ M3 requires an externally configured **shared Redis REST store**, using the exis
 
 ## Deployment
 
-The repository-supported Vercel workflow installs with `npm ci`, builds frontend assets with `npm run build`, serves `dist/`, and deploys `api/audit/analyze.js` and `api/audit/interview.js` as Node.js functions with a 60-second maximum duration. `vercel.json` excludes `/api` paths from the SPA fallback so API requests cannot become HTML. Plain static hosting alone cannot provide analysis. See [Audit backend operations](docs/AUDIT_BACKEND.md) for the mandatory rate-limit and deployment checks before enabling paid model calls.
+The repository-supported Vercel workflow installs with `npm ci`, builds frontend assets with `npm run build`, serves `dist/`, and deploys `api/audit/analyze.js` and `api/audit/interview.js` as Node.js functions with a 60-second maximum duration. The SPA fallback in `vercel.json` reserves `/api` for functions and `/_vercel/insights` for Web Analytics. Plain static hosting alone cannot provide analysis. See [Audit backend operations](docs/AUDIT_BACKEND.md) for the mandatory rate-limit and deployment checks before enabling paid model calls.
 
 No deployment script, CI workflow, Vercel project link, or automatic Git deployment trigger is checked in. Before releasing, verify the linked Vercel project, production branch/domain, Node version, build command, output directory, and public contact endpoint with the owner. Do not assume a push deploys production. Rebuild from source; tracked `dist/` may be stale and generated changes need separate review.
 
 After an authorized deployment, check direct route loads/refreshes, the `/products` redirect, unknown routes, theme switching, and contact behavior. Verify delivery separately with an authorized test submission.
+
+### Web Analytics and Preview verification
+
+The optimized Vite build mounts one `@vercel/analytics/react` component inside `BrowserRouter` in `src/main.jsx`. A change of published pathname records one pageview, including on initial load, redirects and browser Back/Forward. Contact anchors, query-only changes, form edits, locale and theme switches add no views. `npm run dev` omits the tracker. The Vercel project serves the collector on deployment.
+
+`src/analytics/pageviews.js` accepts the public pages and published blog links from `src/data/content.js`. It discards unknown paths, query parameters (including campaign tags) and fragments. Add new public routes to the allowlist when they ship. Only pageviews are enabled. Contact details, company names, workflows, interview answers, assessments, session IDs and credentials have no analytics properties.
+
+The document sends only its origin as the HTTP referrer. The collector can attach the inbound referrer and saved identity or group traits separately from the sanitized page URL. Measurement is skipped when the inbound referrer contains more than its origin, when Vercel's attribution record exists, or when browser storage access prevents checking for that record.
+
+The existing Audit notice describes data sent for analysis. The site has no general analytics notice. For the public privacy disclosure, identify Vercel as the traffic measurement provider, describe aggregate page, referrer, region and browser statistics, and explain that contact and Audit submissions are excluded from analytics. Vercel documents its cookie-free default and how it distinguishes visitors. [Vercel Web Analytics privacy](https://vercel.com/docs/analytics/privacy-policy)
+
+1. Open the BIMCode Solutions project in the Vercel dashboard. Open **Analytics** in the sidebar and select **Enable** if prompted. This project setting takes effect on the next deployment. [Vercel setup guide](https://vercel.com/docs/analytics/quickstart)
+2. In **Deployments**, select the `feature/m4-analytics` commit with target **Preview**. If its build preceded enablement, open its **…** menu and choose **Redeploy** for **Preview**. Wait for **Ready** and open **Visit** on that deployment.
+3. In a regular browser with analytics requests allowed, open DevTools **Network**, enable **Preserve log** and load `/?m4_probe=sample#contact`. Expect one same-origin `GET /_vercel/insights/script.js` returning JavaScript and one successful `POST /_vercel/insights/view`. The body should report the Preview origin plus `/`, with the route `/`. The query and fragment should appear in neither the analytics payload nor its HTTP `Referer`.
+4. Click **Solutions** in the header, then use Back. Expect one additional view each for `/solutions` and `/` in the same document. Switch theme or language on the same page and confirm the count holds. This check requires only page navigation.
+5. Return to **Analytics**, select **Preview** in the top-right environment selector, choose a time range covering the visit and filter by the Preview hostname. Confirm the two public paths appear under **Pages** after ingestion. [Vercel dashboard filters](https://vercel.com/docs/analytics/using-web-analytics)
 
 ## Development rules
 
