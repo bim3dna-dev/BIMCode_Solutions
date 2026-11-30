@@ -18,19 +18,41 @@ export function publicPagePath(pathname) {
   return publicPaths.has(canonical) ? canonical : null;
 }
 
-export function sanitizePageview(event, browser = window) {
-  if (event.type !== "pageview") return null;
-  try {
-    // The collector adds stored identity and group traits after beforeSend.
-    if (Object.hasOwn(browser.localStorage, "__va_attribution")) return null;
-    // The collector can attach the inbound referrer separately from the page URL.
-    const referrer = browser.document.referrer;
-    if (referrer && referrer !== new URL(referrer).origin + "/") return null;
-    const url = new URL(event.url);
-    const path = publicPagePath(url.pathname);
-    if (!path || !["https:", "http:"].includes(url.protocol)) return null;
-    return { type: "pageview", url: url.origin + path };
-  } catch {
-    return null;
-  }
+function safeLandingReferrer(referrer, siteOrigin) {
+  // The collector omits same-site referrers. An external referrer can be sent verbatim.
+  if (!referrer || referrer.startsWith(siteOrigin + "/")) return true;
+  const source = new URL(referrer);
+  return (
+    ["https:", "http:"].includes(source.protocol) &&
+    (referrer === source.origin || referrer === source.origin + "/")
+  );
+}
+
+export function createPageviewFilter(browser = window) {
+  let firstPageview = true;
+  return (event) => {
+    if (event.type !== "pageview") return null;
+    // Only the first router pageview attempt can carry document.referrer.
+    const landing = firstPageview;
+    firstPageview = false;
+    try {
+      // The collector adds stored identity and group traits after beforeSend.
+      if (Object.hasOwn(browser.localStorage, "__va_attribution")) return null;
+      const url = new URL(event.url);
+      if (
+        url.origin !== browser.location.origin ||
+        !["https:", "http:"].includes(url.protocol)
+      )
+        return null;
+      if (
+        landing &&
+        !safeLandingReferrer(browser.document.referrer, url.origin)
+      )
+        return null;
+      const path = publicPagePath(url.pathname);
+      return path ? { type: "pageview", url: url.origin + path } : null;
+    } catch {
+      return null;
+    }
+  };
 }

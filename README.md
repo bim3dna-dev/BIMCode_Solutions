@@ -92,19 +92,28 @@ After an authorized deployment, check direct route loads/refreshes, the `/produc
 
 ### Web Analytics and Preview verification
 
-The optimized Vite build mounts one `@vercel/analytics/react` component inside `BrowserRouter` in `src/main.jsx`. A change of published pathname records one pageview, including on initial load, redirects and browser Back/Forward. Contact anchors, query-only changes, form edits, locale and theme switches add no views. `npm run dev` omits the tracker. The Vercel project serves the collector on deployment.
+The optimized Vite build mounts one `@vercel/analytics/react` component inside `BrowserRouter` in `src/main.jsx`. Eligible initial loads and changes of published pathname record one pageview, including redirect destinations and browser Back/Forward. `npm run dev` omits the tracker. The Vercel project serves the collector on deployment.
 
 `src/analytics/pageviews.js` accepts the public pages and published blog links from `src/data/content.js`. It discards unknown paths, query parameters (including campaign tags) and fragments. Add new public routes to the allowlist when they ship. Only pageviews are enabled. Contact details, company names, workflows, interview answers, assessments, session IDs and credentials have no analytics properties.
 
-The document sends only its origin as the HTTP referrer. The collector can attach the inbound referrer and saved identity or group traits separately from the sanitized page URL. Measurement is skipped when the inbound referrer contains more than its origin, when Vercel's attribution record exists, or when browser storage access prevents checking for that record.
+The HTML referrer policy limits outbound HTTP `Referer` to the origin. Separately, Vercel can include the inbound external referrer in the first router pageview. Direct visits and origin-only referrals from any site, including LinkedIn, X, XING and Google, count normally. The collector omits same-origin referrals. A detailed external referrer can expose a profile, search or token. The filter drops that landing view because the SDK cannot redact its referrer field. Later SPA pageviews can still count without the referrer. [Vercel referrer behavior](https://vercel.com/docs/analytics/using-web-analytics)
 
-The existing Audit notice describes data sent for analysis. The site has no general analytics notice. For the public privacy disclosure, identify Vercel as the traffic measurement provider, describe aggregate page, referrer, region and browser statistics, and explain that contact and Audit submissions are excluded from analytics. Vercel documents its cookie-free default and how it distinguishes visitors. [Vercel Web Analytics privacy](https://vercel.com/docs/analytics/privacy-policy)
+The shared footer's **Website analytics and privacy** disclosure is available on every route in English, Dutch, German and Bosnian. It explains cookie-free visitor estimates, aggregate page and referral statistics, country and device information, and the exclusion of form and Audit contents. [Vercel Web Analytics privacy](https://vercel.com/docs/analytics/privacy-policy)
+
+**Measurement limitations**
+
+- Moving between homepage anchors such as `/#about` and `/#contact` adds no pageview. Query-only changes, form edits, locale and theme switches also add no views.
+- Content blockers and tracking suppression can undercount visits. This includes excluded landing views, unknown paths, saved Vercel attribution that could attach identity or group traits, and storage restrictions that prevent checking for those traits. A referring site may also withhold its origin, leaving a counted visit without a source.
+- UTM campaign attribution is unavailable because the filter strips every query parameter. Referring domains, when supplied, can still appear in reports.
+
+**Preview verification**
 
 1. Open the BIMCode Solutions project in the Vercel dashboard. Open **Analytics** in the sidebar and select **Enable** if prompted. This project setting takes effect on the next deployment. [Vercel setup guide](https://vercel.com/docs/analytics/quickstart)
 2. In **Deployments**, select the `feature/m4-analytics` commit with target **Preview**. If its build preceded enablement, open its **…** menu and choose **Redeploy** for **Preview**. Wait for **Ready** and open **Visit** on that deployment.
 3. In a regular browser with analytics requests allowed, open DevTools **Network**, enable **Preserve log** and load `/?m4_probe=sample#contact`. Expect one same-origin `GET /_vercel/insights/script.js` returning JavaScript and one successful `POST /_vercel/insights/view`. The body should report the Preview origin plus `/`, with the route `/`. The query and fragment should appear in neither the analytics payload nor its HTTP `Referer`.
 4. Click **Solutions** in the header, then use Back. Expect one additional view each for `/solutions` and `/` in the same document. Switch theme or language on the same page and confirm the count holds. This check requires only page navigation.
 5. Return to **Analytics**, select **Preview** in the top-right environment selector, choose a time range covering the visit and filter by the Preview hostname. Confirm the two public paths appear under **Pages** after ingestion. [Vercel dashboard filters](https://vercel.com/docs/analytics/using-web-analytics)
+6. Open **Website analytics and privacy** in the footer. Check the visitor notice and Vercel privacy link. For payload privacy evidence, inspect the actual Preview view request body and HTTP `Referer` using synthetic markers. Dashboard counts and a successful HTTP response alone establish ingestion.
 
 ## Development rules
 

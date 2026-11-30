@@ -83,6 +83,34 @@ export default function Footer() {
           {t("BIMCode Solutions. All rights reserved.")}
         </p>
       </div>
+      <details className="section-container mt-4">
+        <summary className="w-fit cursor-pointer rounded font-medium underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500">
+          {t("Website analytics and privacy")}
+        </summary>
+        <div className="mt-2 max-w-3xl space-y-2 leading-relaxed">
+          <p>
+            {t(
+              "We use Vercel Web Analytics to count visits without analytics cookies. Vercel estimates visitor numbers using a temporary identifier derived from the request.",
+            )}
+          </p>
+          <p>
+            {t(
+              "Our aggregate reports show public pages visited, referring sites, countries, device types, browsers and operating systems. We exclude URL queries and fragments, contact form entries, AI Audit inputs, interview answers and assessments from analytics.",
+            )}
+          </p>
+          <a
+            href="https://vercel.com/docs/analytics/privacy-policy"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label={t("{name} (opens in a new tab)", {
+              name: t("How Vercel counts visitors"),
+            })}
+            className="inline-block rounded underline underline-offset-4 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+          >
+            {t("How Vercel counts visitors")}
+          </a>
+        </div>
+      </details>
     </footer>
   );
 }
