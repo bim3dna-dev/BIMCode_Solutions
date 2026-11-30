@@ -203,7 +203,6 @@ Company / role|Bedrijf / functie|Unternehmen / Funktion|Kompanija / uloga
 Not specified|Niet opgegeven|Nicht angegeben|Nije navedeno
 Not provided|Niet opgegeven|Nicht angegeben|Nije navedeno
 Want to discuss this workflow?|Wilt u dit werkproces bespreken?|Möchten Sie diesen Ablauf besprechen?|Želite razgovarati o ovom procesu?
-For help validating the assessment or planning implementation, request a manual review using our existing consultation form. Your intake is not transferred to that form; include the workflow details you want to discuss.|Vraag via ons bestaande contactformulier een beoordeling door een specialist aan voor hulp bij validatie of implementatieplanning. Uw invoer wordt niet overgenomen; vermeld de procesdetails die u wilt bespreken.|Fordern Sie über unser bestehendes Kontaktformular eine fachliche Prüfung zur Validierung oder Umsetzungsplanung an. Ihre Angaben werden nicht übertragen; ergänzen Sie die gewünschten Prozessdetails.|Za pomoć pri provjeri procjene ili planiranju implementacije zatražite stručni pregled putem postojećeg obrasca za konsultacije. Vaši podaci se ne prenose; navedite detalje procesa o kojima želite razgovarati.
 This preview is held only on this page. Refreshing, leaving, or closing the page clears it.|Dit overzicht wordt alleen op deze pagina bewaard. Vernieuwen, verlaten of sluiten wist het.|Diese Vorschau bleibt nur auf dieser Seite gespeichert. Neuladen, Verlassen oder Schließen löscht sie.|Ovaj pregled se čuva samo na ovoj stranici. Osvježavanje, napuštanje ili zatvaranje stranice ga briše.
 Request a Manual Automation Review|Vraag een beoordeling door een specialist aan|Fachliche Automatisierungsprüfung anfragen|Zatražite stručni pregled automatizacije
 Edit workflow|Werkproces bewerken|Arbeitsablauf bearbeiten|Uredi proces
@@ -363,8 +362,30 @@ We may ask up to four focused questions before generating your assessment. If yo
 This interview has expired or could not finish. Please restart the interview.|Dit interview is verlopen of kon niet worden voltooid. Start het interview opnieuw.|Dieses Interview ist abgelaufen oder konnte nicht abgeschlossen werden. Bitte starten Sie es neu.|Ovaj intervju je istekao ili nije mogao biti završen. Pokrenite intervju ponovo.
 Your previous request is still processing. Please wait a moment and retry.|Uw vorige verzoek wordt nog verwerkt. Wacht even en probeer het opnieuw.|Ihre vorherige Anfrage wird noch bearbeitet. Bitte warten Sie kurz und versuchen Sie es erneut.|Vaš prethodni zahtjev se još obrađuje. Sačekajte trenutak i pokušajte ponovo.
 `;
+const consultationRows = `
+Request a Consultation About This Assessment|Vraag een adviesgesprek aan over deze beoordeling|Beratung zu dieser Bewertung anfragen|Zatražite konsultacije o ovoj procjeni
+Review your consultation request|Controleer uw aanvraag voor een adviesgesprek|Beratungsanfrage prüfen|Pregledajte zahtjev za konsultacije
+Edit the details you want BIMCode Solutions to receive. Your request also includes its type, website source and submission time. Fields marked * are required.|Bewerk de gegevens die u naar BIMCode Solutions wilt sturen. Uw aanvraag bevat ook het type aanvraag, de website als bron en het tijdstip van verzending. Velden met * zijn verplicht.|Bearbeiten Sie die Angaben, die Sie BIMCode Solutions senden möchten. Ihre Anfrage enthält auch die Anfrageart, die Website als Quelle und den Sendezeitpunkt. Mit * gekennzeichnete Felder sind Pflichtfelder.|Uredite podatke koje želite poslati kompaniji BIMCode Solutions. Zahtjev sadrži i vrstu upita, web-stranicu kao izvor i vrijeme slanja. Polja označena zvjezdicom (*) su obavezna.
+Workflow summary|Samenvatting van het werkproces|Zusammenfassung des Arbeitsablaufs|Sažetak radnog procesa
+Current operational problem|Huidig knelpunt|Aktuelles Problem im Arbeitsablauf|Trenutni problem u radu
+Choose assessment details to share|Kies welke onderdelen van de beoordeling u wilt delen|Zu übermittelnde Angaben zur Bewertung auswählen|Odaberite podatke iz procjene koje želite podijeliti
+Clarification answers|Antwoorden op verduidelijkingsvragen|Antworten auf Rückfragen|Odgovori na dodatna pitanja
+Automation feasibility|Haalbaarheid van automatisering|Machbarkeit der Automatisierung|Izvodljivost automatizacije
+Technical recommendations|Technische aanbevelingen|Technische Empfehlungen|Tehničke preporuke
+Risks and unresolved requirements|Risico’s en openstaande vereisten|Risiken und offene Anforderungen|Rizici i nerazjašnjeni zahtjevi
+Edit {section}|Bewerk het onderdeel {section}|Angaben zu „{section}“ bearbeiten|Uredite odjeljak „{section}“
+Additional message|Aanvullend bericht|Zusätzliche Nachricht|Dodatna poruka
+I authorize BIMCode Solutions to receive the information shown in this request.|Ik geef toestemming om de getoonde gegevens aan BIMCode Solutions te versturen.|Ich stimme der Übermittlung der hier angezeigten Angaben an BIMCode Solutions zu.|Saglasan/saglasna sam da se podaci prikazani u ovom zahtjevu pošalju kompaniji BIMCode Solutions.
+Send consultation request|Aanvraag versturen|Beratungsanfrage senden|Pošaljite zahtjev za konsultacije
+Cancel request|Aanvraag annuleren|Anfrage verwerfen|Otkažite zahtjev
+Your consultation request was sent to BIMCode Solutions.|Uw aanvraag voor een adviesgesprek is naar BIMCode Solutions verzonden.|Ihre Beratungsanfrage wurde an BIMCode Solutions gesendet.|Vaš zahtjev za konsultacije poslan je kompaniji BIMCode Solutions.
+Delivery could not be confirmed. Your edits are still here. Check before sending again.|De bezorging kon niet worden bevestigd. Uw wijzigingen staan nog in het formulier. Controleer de bezorging voordat u opnieuw verstuurt.|Die Zustellung konnte nicht bestätigt werden. Ihre Änderungen stehen weiterhin im Formular. Prüfen Sie die Zustellung, bevor Sie die Anfrage erneut senden.|Isporuka nije potvrđena. Vaše izmjene su i dalje u obrascu. Provjerite je li zahtjev zaprimljen prije ponovnog slanja.
+Online sending is unavailable. You can email BIMCode Solutions directly.|Online verzenden is niet beschikbaar. U kunt BIMCode Solutions rechtstreeks mailen.|Der Onlineversand ist nicht verfügbar. Sie können BIMCode Solutions direkt per E-Mail erreichen.|Online slanje nije dostupno. Možete se javiti kompaniji BIMCode Solutions direktno e-poštom.
+This request is too large. Shorten the text or remove optional sections.|Deze aanvraag is te groot. Kort de tekst in of verwijder optionele onderdelen.|Diese Anfrage ist zu groß. Kürzen Sie den Text oder entfernen Sie optionale Abschnitte.|Ovaj zahtjev je prevelik. Skratite tekst ili uklonite neobavezne odjeljke.
+You can also request a manual review through the general contact form. Enter the details you want to discuss there.|U kunt ook via het algemene contactformulier een beoordeling door een specialist aanvragen. Vul daar de gegevens in die u wilt bespreken.|Sie können auch über das allgemeine Kontaktformular eine Prüfung durch einen Spezialisten anfragen. Tragen Sie dort die Angaben ein, die Sie besprechen möchten.|Stručni pregled možete zatražiti i putem općeg kontakt obrasca. Tamo unesite podatke o kojima želite razgovarati.
+`;
 export const translations = { en: {}, nl: {}, de: {}, bs: {} };
-for (const row of [rows, moreRows, finalRows, interviewRows]
+for (const row of [rows, moreRows, finalRows, interviewRows, consultationRows]
   .map((part) => part.trim())
   .join("\n")
   .split("\n")) {

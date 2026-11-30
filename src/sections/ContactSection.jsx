@@ -2,8 +2,12 @@ import { useLocale } from "../i18n/LocaleProvider.jsx";
 import { businessAddress, businessMapsUrl } from "../data/business-location.js";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
+import {
+  buildInquiryPayload,
+  buildManualMailto,
+  postInquiry,
+} from "../features/contact/inquiry.js";
 
-const contactEmail = "emin@bimcodesolutions.com";
 const validIntents = ["audit", "tool", "retainer"];
 
 const initialForm = {
@@ -12,40 +16,6 @@ const initialForm = {
   email: "",
   company: "",
   message: "",
-};
-
-const intentLabels = {
-  audit: "BIM Automation Audit",
-  tool: "Custom Tool Development",
-  retainer: "Automation Retainer",
-};
-
-const buildPayload = (form) => ({
-  inquiryType: intentLabels[form.intent] || form.intent,
-  intent: form.intent,
-  fullName: form.fullName,
-  email: form.email,
-  company: form.company,
-  workflowToAutomate: form.message,
-  timestamp: new Date().toISOString(),
-  source: "BIMCode Solutions website",
-});
-
-const buildMailtoHref = (payload) => {
-  const subject = `BIMCode Solutions inquiry: ${payload.inquiryType}`;
-  const body = [
-    `Inquiry type: ${payload.inquiryType}`,
-    `Full name: ${payload.fullName}`,
-    `Email: ${payload.email}`,
-    `Company / team: ${payload.company || "Not provided"}`,
-    `Timestamp: ${payload.timestamp}`,
-    `Source: ${payload.source}`,
-    "",
-    "Workflow to automate:",
-    payload.workflowToAutomate,
-  ].join("\n");
-
-  return `mailto:${contactEmail}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 };
 
 export default function ContactSection() {
@@ -73,11 +43,11 @@ export default function ContactSection() {
     event.preventDefault();
     setStatus(null);
 
-    const payload = buildPayload(form);
+    const payload = buildInquiryPayload(form);
     const endpoint = import.meta.env.VITE_CONTACT_FORM_ENDPOINT;
 
     if (!endpoint) {
-      window.location.href = buildMailtoHref(payload);
+      window.location.href = buildManualMailto(payload);
       setStatus({
         type: "success",
         message:
@@ -89,17 +59,7 @@ export default function ContactSection() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-      });
-
-      if (!response.ok) {
-        throw new Error(`Form endpoint responded with ${response.status}`);
-      }
+      await postInquiry(endpoint, payload);
 
       setStatus({
         type: "success",

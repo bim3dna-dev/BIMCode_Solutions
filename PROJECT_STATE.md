@@ -1,17 +1,37 @@
 # BIMCode Solutions — Project State
 
-**M4.0 Analytics technical acceptance is complete** on `feature/m4-analytics` at Preview commit `f7107d4`. Commercial hosting and Production release authorization remain open. The last recorded M3 status is Preview validated and integrated into main, with manual Production activation and smoke validation pending.
+**Combined M4.0 Analytics and M4.2 consultation handoff are integrated on `release/m4-website`.** M4.0 has owner-accepted feature Preview evidence. Acceptance of the combined Preview and a commercial hosting decision are pending.
 
 ## Metadata
 
-- Updated 2026-11-30 (Europe/Sarajevo).
-- M4.0 branch `feature/m4-analytics` starts at main commit `fb85e268f92a5aaf63f01d7d0074cea16f933cb6`.
+- Last updated 2026-11-30 (Europe/Sarajevo).
+- Release base `origin/main` at `fb85e268f92a5aaf63f01d7d0074cea16f933cb6`.
+- Release parents are `feature/m4-analytics` at `802d262e818b295b3cee0e1a4d231f40458754e3` and `feature/m4-audit-handoff` at `e7b0a20c77d5e3fd9f6f06cb4e1b2a54d8198ea1`.
 - Latest relevant commit / M1 checkpoint: `fe2b496dd89fc0e12579e469debd961e1dd83430` — Milestone M1 complete... . Already existed at session start; `git push origin main` succeeded with `Everything up-to-date` on 2026-09-12. No duplicate commit or history rewrite.
 - M0 checkpoint: `4f279634a871ba2cab7dcc282be750e45e645774`, separately committed and pushed.
 - M1.1 checkpoint: `22708f8ad3958b5fb9e5e7ede764a066ef494867` — docs: define distribution and workflow video strategy. Committed separately and successfully pushed to `origin/main` on 2026-09-12.
 - Completed milestone: M1.2 — Production Workflow Demo. Complete; the owner confirmed manual production review passed. Implementation commit: `4958435ee94592419561f6eb567a9cf687b71249`. The public video URL dependency is resolved.
 - The M4.0 acceptance record and the owner's hosting decision appear under [Analytics technical acceptance](#analytics-technical-acceptance).
+- M2.3 checkpoint covered the social footer and four-language site.
+- The next release step is [authenticated combined Preview acceptance](docs/AUDIT_CONSULTATION.md#combined-release-preview).
 - This file is the canonical handoff; do not rely on chat history.
+
+## Combined M4 website release
+
+The release fast-forwarded from `origin/main` to the accepted M4.0 history, then merged the M4.2 history. Both versions of the test scripts and milestone records were reconciled. The dependency lock contains the exact union of the two branch locks. Vite regenerated the tracked HTML, JavaScript and CSS from the merged sources.
+
+| Check on the combined source | Local result |
+| --- | --- |
+| Offline Node suite | 76 passed, including all 43 Audit server and security regressions. |
+| Existing browser suites | Both M4.0 collector suites and all six M4.2 handoff scenarios passed. Coverage includes SPA navigation, external referrals, the four-language privacy disclosure, editable prefill, consent, retry, mobile layouts and the independent manual contact form. |
+| Handoff with Vercel's collector | A local receiver captured one script and three views across `/audit` → `/solutions` → Back. Interview, edits, selection, consent and the mocked send added zero views or custom events. Analytics payloads and HTTP referrers, URLs, history, storage and console output excluded synthetic handoff values and interview identifiers. Only the intercepted Formspree request contained the reviewed consultation payload. The business email, Maps address and three social links matched their source. |
+| Build, routes and repository | Production build passed. Vercel's normalized rewrite passed ten SPA paths and nine API/analytics exclusions. Whitespace checks passed. The secret-pattern scan found zero matches across 87 text files including the generated site. Git confirmed `.env.local` is ignored and untracked. Lint is still unavailable because the repository lacks an ESLint configuration. |
+
+The analytics component and privacy filter match the accepted M4.0 source. The handoff uses the existing contact endpoint and carries no identifiers into the router. The Audit handlers, provider configuration, exact-origin and fetch-metadata checks, Redis namespaces, 30-minute session TTL and 18-per-600-second interview limiter match the release base. The existing analyze WAF expectation is three POSTs per 600 seconds per IP.
+
+**Deployed acceptance** remains specific to each SHA. The owner accepted the M4.0 feature Preview. The M4.2 feature Preview deployed successfully and required Vercel sign-in. Deployed collection on the combined release and actual mailbox delivery await independent confirmation. Record authenticated combined Preview results against the release SHA using the [release procedure](docs/AUDIT_CONSULTATION.md#combined-release-preview).
+
+**Production remains pending.** The owner has declined additional paid subscriptions, including Vercel Pro. The commercial website still needs a hosting arrangement that permits its use, combined Preview acceptance and explicit Production authorization. Vercel-specific custom events remain deferred. [Vercel Hobby terms](https://vercel.com/legal/terms#4-hobby-plan)
 
 ## Production State
 
@@ -94,7 +114,15 @@ The owner accepted Preview commit `f7107d48b0a4f2d911db896bfb3c054fde5bacfa` on 
 
 **Production hosting remains unresolved.** The owner declined a Vercel Pro upgrade. Vercel restricts Hobby to personal or non-commercial use. This site promotes paid BIM services, so a hosting arrangement that permits commercial use remains an open decision before Production release. Vercel-specific custom event tracking is deferred. [Vercel Terms of Service, section 4](https://vercel.com/legal/terms#4-hobby-plan)
 
-### M4 — Automation Report and ROI Engine
+### M4.2 — AI Audit-to-Consultation Handoff
+
+Visitors can request a consultation from a validated assessment on `/audit`. The in-memory review starts with editable intake details. Accepted clarification answers, feasibility, opportunities, recommendations and risks/unknowns each require selection. The visitor authorizes the reviewed content and explicitly sends it using the existing eight-field contact contract. The initial workflow summary uses intake text alone. [Architecture, limits, lifecycle and failure handling](docs/AUDIT_CONSULTATION.md)
+
+Offline validation used 69 Node tests, including 43 audit server and security regressions, and six browser scenarios with intercepted audit and contact requests. Browser coverage includes edited and omitted fields, consent, duplicate prevention, error recovery, the missing-endpoint link, private data boundaries, four languages, both themes and 360/1366 px layouts. The production build, SPA/API route checks, diff hygiene and secret-pattern scan passed. The repository's pre-existing missing ESLint configuration still prevents `npm run lint`.
+
+The default local production build exercises the missing-endpoint fallback. The browser suite also builds with a synthetic contact endpoint to exercise the send path. The Preview gate requires access to the feature deployment and its existing Formspree configuration. Actual mailbox delivery requires separate authorization. The release scope is the feature branch only.
+
+### M4 — Automation Report and ROI Engine (earlier roadmap)
 
 Not started. Produce workflow summary, automation feasibility and score, current manual effort, estimated annual effort, potential savings, assumptions, technical architecture, deterministic versus AI responsibilities, estimated implementation complexity, and recommended BIMCode engagement. Calculate arithmetic and ROI deterministically in application code whenever possible.
 

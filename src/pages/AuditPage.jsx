@@ -297,7 +297,7 @@ export default function AuditPage() {
               </h3>
               <p className="mt-2 max-w-3xl text-sm leading-relaxed text-slate-600 dark:text-slate-300">
                 {t(
-                  "For help validating the assessment or planning implementation, request a manual review using our existing consultation form. Your intake is not transferred to that form; include the workflow details you want to discuss.",
+                  "You can also request a manual review through the general contact form. Enter the details you want to discuss there.",
                 )}
               </p>
               <p className="mt-3 text-sm text-slate-500 dark:text-slate-400">
