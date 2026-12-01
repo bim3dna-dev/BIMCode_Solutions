@@ -4,11 +4,12 @@ import { randomUUID } from "node:crypto";
 import { createAuditHandler } from "./handler.js";
 import { createInterviewStore } from "./interview-store.js";
 import {
-  createProvider,
+  buildAuditRequest,
   toModelWorkflow,
   DECISION_MAX_OUTPUT_TOKENS,
 } from "./provider.js";
 import { validInput, validResult } from "./fixtures.js";
+import { readAuditOutput } from "./gateway.js";
 
 const ready = { status: "ready_for_assessment", question: null };
 const question = (
@@ -19,9 +20,8 @@ const question = (
   question: { text, topic, reason: "Correction authority affects scope" },
 });
 const response = (data) => ({
-  status: "completed",
-  output: [],
-  output_parsed: data,
+  usage: {},
+  result: data,
 });
 const env = {
   VERCEL: "1",
@@ -53,7 +53,24 @@ function harness(
     decideNextAuditQuestion: async (...args) => {
       calls.push(["decision", ...args]);
       const next = decisions[count++];
-      return typeof next === "function" ? next() : response(next);
+      const reply = typeof next === "function" ? await next() : response(next);
+      return readAuditOutput(
+        "result" in reply
+          ? {
+              status: "completed",
+              output: [
+                {
+                  type: "message",
+                  role: "assistant",
+                  content: [
+                    { type: "output_text", text: JSON.stringify(reply.result) },
+                  ],
+                },
+              ],
+            }
+          : reply,
+        true,
+      );
     },
     generateAuditAssessment: async (...args) => {
       calls.push(["final", ...args]);
@@ -63,7 +80,7 @@ function harness(
   const options = {
     env,
     storeFactory: () => store,
-    providerFactory: () => provider,
+    gatewayFactory: () => provider,
     log: (entry) => logs.push(entry),
   };
   const interview = createAuditHandler({ ...options, operation: "interview" });
@@ -334,7 +351,7 @@ test("expired sessions, provider failure and unavailable state storage never tri
   const handler = createAuditHandler({
     env: { ...env, AUDIT_INTERVIEW_ENABLED: "false" },
     operation: "interview",
-    providerFactory: () => {
+    gatewayFactory: () => {
       throw new Error("must not run");
     },
   });
@@ -383,34 +400,7 @@ test("Redis adapter uses atomic CAS with bounded expiry, rejects unsafe configur
   );
 });
 
-test("actual SDK mocked transport: decision schema/cap, low reasoning, no tools, compact final history", async () => {
-  const sent = [];
-  const provider = createProvider("unit-test-placeholder", {
-    fetch: async (_url, options) => {
-      sent.push(JSON.parse(options.body));
-      return Response.json({
-        id: "test",
-        object: "response",
-        status: "completed",
-        model: "gpt-6-astra",
-        output: [
-          {
-            id: "msg",
-            type: "message",
-            status: "completed",
-            role: "assistant",
-            content: [
-              {
-                type: "output_text",
-                text: JSON.stringify(sent.length === 1 ? ready : validResult()),
-                annotations: [],
-              },
-            ],
-          },
-        ],
-      });
-    },
-  });
+test("decision and final request builders preserve strict schema, caps and compact history", () => {
   const answers = [
     {
       topic: "approval",
@@ -421,21 +411,11 @@ test("actual SDK mocked transport: decision schema/cap, low reasoning, no tools,
       extra: "discard",
     },
   ];
-  assert.deepEqual(
-    (
-      await provider.decideNextAuditQuestion(
-        toModelWorkflow(validInput()),
-        [],
-        "gpt-6-astra",
-      )
-    ).output_parsed,
-    ready,
-  );
-  await provider.generateAuditAssessment(
-    toModelWorkflow(validInput()),
-    answers,
-    "gpt-6-astra",
-  );
+  const workflow = toModelWorkflow(validInput());
+  const sent = [
+    buildAuditRequest("first", workflow, []),
+    buildAuditRequest("final", workflow, answers),
+  ];
   assert.equal(sent[0].max_output_tokens, DECISION_MAX_OUTPUT_TOKENS);
   assert.ok(sent[0].max_output_tokens < sent[1].max_output_tokens);
   for (const body of sent) {
@@ -467,8 +447,14 @@ test("state outage and lost reservation prevent any provider call", async () => 
     const handler = createAuditHandler({
       env,
       operation: "interview",
-      storeFactory: () => ({ ...store, consumeInterviewRequest: async () => ({ allowed: true, retryAfter: 600 }) }),
-      providerFactory: () => ({
+      storeFactory: () => ({
+        ...store,
+        consumeInterviewRequest: async () => ({
+          allowed: true,
+          retryAfter: 600,
+        }),
+      }),
+      gatewayFactory: () => ({
         decideNextAuditQuestion: async () => {
           calls++;
           return response(ready);

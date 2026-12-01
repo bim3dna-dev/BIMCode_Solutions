@@ -119,7 +119,14 @@ export async function startDisposableRedis() {
                 : incoming.subarray(end + 2, end + 2 + length).toString();
           } else if (type === "+") result = line;
           else if (type === ":") result = Number(line);
-          else return fail(new Error("Unexpected local Redis reply"));
+          else if (type === "*" && Number(line) === 2) {
+            // The interview limiter returns exactly two RESP integers.
+            const pair = /^:(\d+)\r\n:(\d+)\r\n/.exec(
+              incoming.subarray(end + 2).toString(),
+            );
+            if (!pair) return;
+            result = [Number(pair[1]), Number(pair[2])];
+          } else return fail(new Error("Unexpected local Redis reply"));
           socket.destroy();
           resolve(result);
         });

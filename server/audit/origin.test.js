@@ -10,7 +10,7 @@ function harness(operation, configured = origin) {
     env: { VERCEL: "1", AUDIT_ANALYSIS_ENABLED: "true", AUDIT_INTERVIEW_ENABLED: "true", OPENAI_API_KEY: "unit-test-placeholder", AUDIT_ALLOWED_ORIGIN: configured },
     // Schema-invalid body stops before any session/provider operation.
     storeFactory: () => ({ consumeInterviewRequest: async () => ({ allowed: true, retryAfter: 600 }) }),
-    providerFactory: () => { throw new Error("Provider must not be invoked"); },
+    gatewayFactory: () => { throw new Error("Provider must not be invoked"); },
     log: (entry) => logs.push(entry),
   });
   const post = (requestOrigin = origin, fetchSite = "same-origin", extra = {}) => handler(new Request(`https://example.com/api/audit/${operation}`, {

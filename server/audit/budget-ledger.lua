@@ -245,6 +245,12 @@ if action == 'pause' then
   return save('paused')
 end
 local live = ledger.start and now >= ledger.start and now < ledger.finish
+if action == 'preflight' then
+  if not live or ledger.paused then
+    return unavailable()
+  end
+  return reply('ready')
+end
 if action == 'resume' then
   if not live or ledger.incident then
     return unavailable()
@@ -442,6 +448,18 @@ if action == 'admit' then
     return reply('duplicate', { state = receipt.state })
   end
   local first = request.kind == 'first'
+  -- Id-less legacy POSTs coalesce across UTC dates and remain fenced while unresolved.
+  if request.series then
+    for _, prior in pairs(ledger.receipts) do
+      if
+        prior.env == env
+        and prior.series == request.series
+        and (not prior.terminal or now < prior.terminal + DAY)
+      then
+        return reply('duplicate', { state = prior.state })
+      end
+    end
+  end
   if first and (id == request.session or ledger.receipts[request.session]) then
     return reply('conflict')
   end
@@ -453,11 +471,23 @@ if action == 'admit' then
     if pendingDecision(request.session) then
       return reply('conflict')
     end
+    if ledger.count + 1 > ledger.config.maxReceipts then
+      return unavailable()
+    end
     if f.decisions >= 4 then
       return reply('denied', { next = 'finalize_with_unknowns' })
     end
   end
   local need = request.amount
+  -- A new intake can reclaim abandoned, provably undispatched work without an
+  -- operator scheduler. Rejections discard these in-memory changes as usual.
+  if first or request.kind == 'direct' then
+    for _, item in pairs(ledger.receipts) do
+      if floating(item) and now >= item.expires then
+        item.state, item.terminal = 'RELEASED', now
+      end
+    end
+  end
   if first then
     need = plus(need, request.finalAmount)
   end
@@ -473,6 +503,7 @@ if action == 'admit' then
   end
   ledger.receipts[id] =
     newReceipt(request.kind, 'RESERVED', request.amount, request.quote, request.session, expires)
+  ledger.receipts[id].series = request.series
   ledger.count = ledger.count + 1
   if first then
     ledger.receipts[request.session] =

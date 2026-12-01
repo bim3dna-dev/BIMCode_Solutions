@@ -43,7 +43,7 @@ function harness() {
   };
   const handler = (environment = "preview") => createAuditHandler({
     env: { ...env, VERCEL_ENV: environment }, operation: "interview", storeFactory: () => createInterviewStore({ ...env, VERCEL_ENV: environment }, fetcher),
-    providerFactory: () => { providerCalls++; return { decideNextAuditQuestion: async () => ({ status: "completed", output_parsed: { status: "ready_for_assessment", question: null } }) }; },
+    gatewayFactory: () => { providerCalls++; return { decideNextAuditQuestion: async () => ({ usage:{}, result: { status: "ready_for_assessment", question: null } }) }; },
     log: () => {},
   });
   return { handler, counters, sessions, advance: (n) => { seconds += n; }, calls: () => providerCalls, accesses: () => stateAccesses };
@@ -98,7 +98,7 @@ test("Redis network, HTTP, malformed and invalid responses fail closed without p
     ...[null, [], [1, -1], [1, 601], ["1", 600]].map((result) => async () => Response.json({ result })),
   ]) {
     let calls = 0;
-    const handler = createAuditHandler({ env, operation: "interview", storeFactory: () => createInterviewStore(env, fetcher), providerFactory: () => { calls++; throw new Error(); } });
+    const handler = createAuditHandler({ env, operation: "interview", storeFactory: () => createInterviewStore(env, fetcher), gatewayFactory: () => { calls++; throw new Error(); } });
     const reply = await handler(request());
     assert.equal(reply.status, 503); assert.equal(calls, 0);
     const body = await reply.text(); assert.ok(!/Redis|Lua|private/.test(body));

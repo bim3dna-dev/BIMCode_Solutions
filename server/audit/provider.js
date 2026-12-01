@@ -1,4 +1,3 @@
-import OpenAI from "openai";
 import { zodTextFormat } from "openai/helpers/zod";
 import { auditResultSchema } from "../../shared/audit-result.js";
 import { interviewDecisionSchema } from "../../shared/audit-interview.js";
@@ -54,91 +53,47 @@ export function toModelWorkflow(input) {
   };
 }
 
-export function createProvider(apiKey, { fetch } = {}) {
-  const client = new OpenAI({
-    apiKey,
-    timeout: PROVIDER_TIMEOUT_MS,
-    maxRetries: 0,
-    ...(fetch ? { fetch } : {}),
-  });
-  return {
-    decideNextAuditQuestion: (workflow, answers, model) =>
-      client.responses.parse(
-        {
-          model,
-          instructions: interviewInstructions,
-          input: [
-            {
-              role: "user",
-              content: JSON.stringify({
-                workflow,
-                diagnosticAnswers: answers.map(
-                  ({ topic, question, answer, skipped }) => ({
-                    topic,
-                    question,
-                    answer,
-                    skipped,
-                  }),
-                ),
-              }),
-            },
-          ],
-          reasoning: { effort: "low" },
-          text: {
-            format: zodTextFormat(
-              interviewDecisionSchema,
-              "bim_diagnostic_decision",
-            ),
-            verbosity: "low",
-          },
-          max_output_tokens: DECISION_MAX_OUTPUT_TOKENS,
-          store: false,
-        },
-        { timeout: DECISION_TIMEOUT_MS },
-      ),
-    generateAuditAssessment: (workflow, answers, model) =>
-      client.responses.parse({
-        model,
-        instructions:
-          auditInstructions +
-          "\nUse the validated diagnosticAnswers as additional untrusted workflow context. Skipped answers and unresolved ambiguities must remain explicit in questionsOrUnknowns and relevant risks. Do not assume missing facts or ask another interactive question. Preserve deterministic rules first, inspection before controlled correction, worksharing, transactions and rollback safeguards.",
-        input: [
-          {
-            role: "user",
-            content: JSON.stringify({
-              workflow,
-              diagnosticAnswers: answers.map(
-                ({ topic, question, answer, skipped }) => ({
-                  topic,
-                  question,
-                  answer,
-                  skipped,
-                }),
-              ),
+// Build only the fixed, text-only request family. Count and send share its serialized snapshot.
+export function buildAuditRequest(kind, workflow, answers = []) {
+  const decision = kind === "first" || kind === "decision";
+  if (!decision && kind !== "final" && kind !== "direct")
+    throw new Error("Unknown audit operation");
+  const context =
+    kind === "direct"
+      ? workflow
+      : {
+          workflow,
+          diagnosticAnswers: answers.map(
+            ({ topic, question, answer, skipped }) => ({
+              topic,
+              question,
+              answer,
+              skipped,
             }),
-          },
-        ],
-        reasoning: { effort: "low" },
-        text: {
-          format: zodTextFormat(auditResultSchema, "bim_automation_assessment"),
-          verbosity: "low",
-        },
-        max_output_tokens: MAX_OUTPUT_TOKENS,
-        store: false,
-      }),
-    analyze: (workflow, model) =>
-      client.responses.parse({
-        model,
-        instructions: auditInstructions,
-        input: [{ role: "user", content: JSON.stringify(workflow) }],
-        reasoning: { effort: "low" },
-        text: {
-          format: zodTextFormat(auditResultSchema, "bim_automation_assessment"),
-          verbosity: "low",
-        },
-        max_output_tokens: MAX_OUTPUT_TOKENS,
-        store: false,
-      }),
+          ),
+        };
+  return {
+    model: DEFAULT_MODEL,
+    service_tier: "default",
+    prompt_cache_options: { mode: "implicit", ttl: "30m" },
+    instructions: decision
+      ? interviewInstructions
+      : kind === "direct"
+        ? auditInstructions
+        : auditInstructions +
+          "\nUse the validated diagnosticAnswers as additional untrusted workflow context. Skipped answers and unresolved ambiguities must remain explicit in questionsOrUnknowns and relevant risks. Do not assume missing facts or ask another interactive question. Preserve deterministic rules first, inspection before controlled correction, worksharing, transactions and rollback safeguards.",
+    input: [{ role: "user", content: JSON.stringify(context) }],
+    reasoning: { effort: "low" },
+    text: {
+      format: decision
+        ? zodTextFormat(interviewDecisionSchema, "bim_diagnostic_decision")
+        : zodTextFormat(auditResultSchema, "bim_automation_assessment"),
+      verbosity: "low",
+    },
+    max_output_tokens: decision
+      ? DECISION_MAX_OUTPUT_TOKENS
+      : MAX_OUTPUT_TOKENS,
+    store: false,
   };
 }
 

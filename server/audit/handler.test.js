@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { createAuditHandler, MAX_BODY_BYTES } from "./handler.js";
 import {
-  createProvider,
+  buildAuditRequest,
   toModelWorkflow,
   MAX_OUTPUT_TOKENS,
   auditInstructions,
@@ -12,6 +12,8 @@ import {
 import { auditInputSchema } from "../../shared/audit-input.js";
 import { auditResultSchema } from "../../shared/audit-result.js";
 import { validInput, validResult } from "./fixtures.js";
+
+import { readAuditOutput } from "./gateway.js";
 
 const env = {
   OPENAI_API_KEY: "unit-test-placeholder",
@@ -48,10 +50,25 @@ function harness(implementation = async () => response(), customEnv = env) {
     logs = [];
   const handler = createAuditHandler({
     env: customEnv,
-    providerFactory: () => ({
+    gatewayFactory: () => ({
       analyze: async (...args) => {
         calls.push(args);
-        return implementation(...args);
+        const raw = await implementation(...args);
+        if (raw.output_parsed !== undefined)
+          raw.output = [
+            ...(raw.output ?? []),
+            {
+              type: "message",
+              role: "assistant",
+              content: [
+                {
+                  type: "output_text",
+                  text: JSON.stringify(raw.output_parsed),
+                },
+              ],
+            },
+          ];
+        return readAuditOutput(raw, false);
       },
     }),
     log: (entry) => logs.push(entry),
@@ -194,7 +211,9 @@ test("HTTP boundary returns only validated assessment; safe usage is not returne
   assert.equal(result.status, 200);
   assert.equal(result.headers.get("cache-control"), "no-store");
   assert.deepEqual(await result.json(), { result: validResult() });
-  assert.deepEqual(calls, [[toModelWorkflow(validInput()), "gpt-6-astra"]]);
+  assert.deepEqual(calls, [
+    [toModelWorkflow(validInput()), validInput().contact],
+  ]);
   assert.deepEqual(logs, [
     {
       event: "audit_usage",
@@ -316,43 +335,8 @@ test("auth, unavailable model, provider rate limits, timeout/network and parsing
   }
 });
 
-test("official SDK transport uses Responses with strict schema and server-controlled configuration", async () => {
-  let sent,
-    calls = 0;
-  const provider = createProvider("unit-test-placeholder", {
-    fetch: async (url, options) => {
-      calls++;
-      assert.ok(String(url).endsWith("/responses"));
-      sent = JSON.parse(options.body);
-      return Response.json({
-        id: "test",
-        object: "response",
-        status: "completed",
-        model: "gpt-6-astra",
-        output: [
-          {
-            id: "msg",
-            type: "message",
-            status: "completed",
-            role: "assistant",
-            content: [
-              {
-                type: "output_text",
-                text: JSON.stringify(validResult()),
-                annotations: [],
-              },
-            ],
-          },
-        ],
-      });
-    },
-  });
-  const result = await provider.analyze(
-    toModelWorkflow(validInput()),
-    "gpt-6-astra",
-  );
-  assert.equal(calls, 1);
-  assert.deepEqual(result.output_parsed, validResult());
+test("legacy builder uses the strict assessment schema and server-controlled configuration", () => {
+  const sent = buildAuditRequest("direct", toModelWorkflow(validInput()));
   assert.equal(sent.model, "gpt-6-astra");
   assert.deepEqual(sent.reasoning, { effort: "low" });
   assert.equal(sent.text.verbosity, "low");

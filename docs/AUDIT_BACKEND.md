@@ -1,6 +1,6 @@
 # Audit backend operations
 
-Current status: **M3 validated Preview integrated into main; Production activation readiness prepared; manual environment/redeploy/smoke validation PENDING**. M4 not started.
+**Feature-branch status, December 1, 2026.** M4.3C routes every new inference on this branch through the budget gateway. Deployed M3 and M4 website acceptance is recorded separately in `PROJECT_STATE.md`. The operating instructions below include historical M2/M3 checkpoints. Use the current gateway runbook for funded controls, qualification and rollback. [M4.3C gateway and M4.3D runbook](AUDIT_GATEWAY_QUALIFICATION.md)
 
 ## M3 Dynamic Diagnostic Interview
 
@@ -97,7 +97,7 @@ Expected: requests 1-18 return 400 (`INVALID_INPUT`), request 19 returns 429, no
 6. Verify browser → Preview Function → Astra → UI, cached retry/concurrency, restart/intake preservation, all four UI locales, mobile layout and HTML 429 handling. Confirm WAF-blocked analyze and Redis-blocked interview requests cause no normal model invocation, using firewall/function logs. Avoid unnecessary paid calls just to fill a limit; plan synthetic allowed traffic and review existing counters. Verify secrets are absent from browser assets and responses without copying values into reports.
 7. Record Preview hostname, store validation, WAF evidence, model measurements and qualitative sign-off in PROJECT_STATE. Only then request a separate Production release/activation instruction. M4 remains unstarted.
 
-The existing `npm run test:live` remains the explicit M2 provider smoke test, not an M3 interview test. Normal `npm test` uses only mocks; no real Redis or OpenAI call is made. No M3 live test has been performed by Codex.
+The M2 direct provider smoke command was retired locally in M4.3C. Normal `npm test` uses intercepted provider transports and disposable loopback Redis for financial and gateway qualification. [Current operator procedure](AUDIT_GATEWAY_QUALIFICATION.md)
 
 ### M3 offline validation record
 
@@ -174,13 +174,13 @@ Responses contain either `{ result }` or `{ error: { code, message } }` with con
 | 503 | Disabled/misconfigured endpoint, missing key, provider auth/model configuration failure |
 | 504 | SDK timeout |
 
-Application logs contain only event category, numeric provider HTTP status where available, model, input/output tokens, cached input tokens, reasoning tokens, and total tokens (unavailable values are null). These support later cost measurement; no financial totals are calculated now. Some failed parses have no available usage metadata. Never add raw provider exceptions or submitted text to these logs.
+Application logs contain safe event, timing, status, model and token metadata. The private gateway ledger reconciles the original provider usage before application parsing. Public responses expose the assessment or the existing controlled error. Raw provider exceptions, credentials and submitted text stay out of logs.
 
 ## Validation and release procedure
 
 1. Run `npm ci`, `npm test`, `npm run build`, and `git diff --check`. The known missing ESLint configuration remains a separate maintenance issue.
 2. For local integration, run `npm run dev:api` and `npm run dev` separately. The API binds only to `127.0.0.1:3001`. Set the allowed origin to the exact browser URL. Defaults return a controlled 503 without sending data to OpenAI. Do not mistake `vite preview` for a function host.
-3. Explicitly run `npm run test:live` after provisioning a server key/model access. This makes one billable synthetic assessment, validates it, and prints safe usage, elapsed time, schema-pass metadata, and the synthetic assessment for manual architecture review. It does not run automatically or validate Vercel deployment/rate limiting.
+3. For provider qualification, obtain explicit authorization and follow the isolated one-decision procedure. The default CLI command exits before a count or generation. [Bounded operator runbook](AUDIT_GATEWAY_QUALIFICATION.md)
 4. Before an authorized deployment, verify the Vercel project, Node version, function support, environment scope, and rate-limit configuration. `vercel.json` explicitly excludes `/api` and `/api/*` from the SPA rewrite; the function has a 60-second duration budget.
 5. On a protected preview deployment, verify `/api/audit/analyze` reaches the function (GET returns JSON 405 with Allow: POST, not index.html). Unknown `/api` paths must not receive SPA HTML. Verify existing page deep links still work. Local routing validation does not prove deployment settings.
 6. Test enabled analysis, rejection above the deployed rate limit, safe errors, UI result quality, usage logs, and key isolation. Only after the complete activation checklist and explicit owner authorization may Production be enabled. Never put real client workflow data into smoke tests without authorization.
@@ -223,23 +223,17 @@ Test while analysis is disabled: send four synthetic POSTs from one IP within on
 
 ## Local live test and interpretation
 
-Create ignored `.env.local` from `.env.example` and supply `OPENAI_API_KEY` privately. Keep `AUDIT_ANALYSIS_ENABLED=false`; the explicit provider smoke test intentionally bypasses HTTP enablement/origin checks. Run:
+The historical M2.1 result below used an explicitly authorized synthetic assessment. M4.3C retired that direct SDK path. Current CLI qualification uses a dedicated scratch pool and dedicated project credentials and emits only safe measurements and the decision schema verdict. [Current one-shot procedure](AUDIT_GATEWAY_QUALIFICATION.md)
 
-```sh
-npm run test:live
-```
+The M2.1 owner review separately assessed Revit API/rules-first inspection, connector topology, parameter checks, controlled tagging and structured QA reporting. The owner-reported local quality gate passed.
 
-Missing credentials exit non-zero before a call. This command makes one billable request through the production provider, defaulting to `gpt-6-astra`. It uses the six-person weekly Revit piping QA scenario, validates the actual result schema, prints safe usage/elapsed milliseconds, and prints only that synthetic assessment. It never logs contact identity or the key. Ordinary `npm test` uses injected offline transports only.
-
-A schema pass is not a quality pass. Review the result for Revit API/rules-first inspection, connector topology, parameter checks, controlled tagging, and structured QA reporting. AI should explain or triage findings. Reject autonomous LLM model changes, ignored transaction/API constraints, guaranteed savings, invented BIMCode capabilities, or annual/financial calculations. If needed, adjust instructions minimally and repeat the explicit test. The owner-reported local quality gate has passed; repeat observation on Preview.
-
-Capture returned model, inputTokens, cachedInputTokens, outputTokens, reasoningTokens, totalTokens, and elapsedMs. Estimate provider cost from the returned model's current published rates: uncached input = input minus cached input; price those categories separately and price output once. Reasoning tokens are included in output, so do not add them again; total tokens are not a separate billable category. Pricing is intentionally not hard-coded. Record a reviewed per-audit budget before accepting usage. Invalid/incomplete parses can lack usable metadata.
+M4.3C accounts separately for ordinary input, cache reads, cache writes by duration and output. Reasoning is included in output once. The returned serving tier, counted input and response usage determine whether settlement can release capacity. [Versioned price card and qualifications](AUDIT_API_BUDGET_DESIGN.md#m43a-provider-and-accounting-qualification)
 
 ## Output and timeout review
 
 The stable instruction prefix remains short; only the operational-context sentence changed. Existing strict string limits and five-item array limits remain. Low reasoning effort, low verbosity, and the 4,000 output-token cap balance useful architecture fields against output size; the successful local run used 1,061 output tokens; Preview measurement is still needed. Do not increase the cap automatically after truncation.
 
-SDK timeout is **45 seconds**, retries **0**, Vercel maxDuration **60 seconds**, and browser abort **55 seconds**. The handler maps SDK timeout to controlled JSON 504; the UI retains input and displays retryable failure. Offline tests simulate timeout and provider errors; real deployment timing remains pending. Confirm the deployed runtime honors the configured 60-second limit before enablement.
+The Vercel functions have a 60-second limit and the interview browser allows 55 seconds. M4.3C uses a 53-second application deadline, with shorter count/decision caps and a closing allowance for Redis. A provider timeout retains the dispatched exposure and returns a controlled 504. Hosted deadline headroom still requires evidence. [Gateway timing and failure handling](AUDIT_GATEWAY_QUALIFICATION.md)
 
 ## Preview-only procedure
 

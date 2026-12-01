@@ -28,7 +28,7 @@ npm test
 - `npm test` runs the offline audit, handoff, security, localization, analytics privacy and routing tests with Node's built-in test runner.
 - `npm run test:handoff:browser` exercises the consultation review and manual contact form in Chromium with synthetic data and intercepted requests. The [handoff runbook](docs/AUDIT_CONSULTATION.md#preview-acceptance) includes browser setup and the equivalent Preview check.
 - For local API development, use Node 22.12+ (validated on Node 24), copy `.env.example` to ignored `.env.local`, and run `npm run dev:api` in a second terminal alongside `npm run dev`. Vite proxies `/api` to the local-only adapter on `127.0.0.1:3001`. Set `AUDIT_ALLOWED_ORIGIN` to the exact Vite browser origin, including its port. `npm run preview` serves only built frontend assets; it does not run Vercel functions.
-- `npm run test:live` is an explicit **billable** provider smoke test using synthetic workflow data. It requires a server-side key and never runs with `npm test`. See [Audit backend operations](docs/AUDIT_BACKEND.md).
+- The feature branch has a single budget-enforced provider gateway. Bare `npm run test:live` is closed. A separately authorized one-decision qualification uses dedicated credentials and an isolated ledger. [Gateway settings and operator procedure](docs/AUDIT_GATEWAY_QUALIFICATION.md)
 
 ## Environment variables and contact
 

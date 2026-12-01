@@ -1,11 +1,8 @@
 import { randomUUID } from "node:crypto";
-import { auditResultSchema } from "../../shared/audit-result.js";
-import {
-  interviewDecisionSchema,
-  MAX_QUESTIONS,
-} from "../../shared/audit-interview.js";
+import { MAX_QUESTIONS } from "../../shared/audit-interview.js";
 import { SESSION_TTL_SECONDS } from "./interview-store.js";
-import { toModelWorkflow, safeUsage } from "./provider.js";
+import { toModelWorkflow } from "./provider.js";
+import { GatewayError } from "./gateway.js";
 
 export class InterviewError extends Error {
   constructor(status, code) {
@@ -30,23 +27,10 @@ const publicState = (id, state) => ({
     : null,
   questionNumber: state.answers.length + (state.pending ? 1 : 0),
 });
-function completed(response) {
-  if (
-    response.output?.some(
-      (item) =>
-        item.type === "message" &&
-        item.content?.some((part) => part.type === "refusal"),
-    )
-  )
-    fail(422, "ANALYSIS_REFUSED");
-  if (response.status !== "completed") fail(502, "INCOMPLETE_ANALYSIS");
-}
-
 export function createInterviewService({
   store,
-  provider,
-  model,
-  log = () => {},
+  getGateway,
+  log = (_metadata) => {},
   now = Date.now,
 }) {
   const read = async (id) => {
@@ -76,20 +60,26 @@ export function createInterviewService({
     await save(id, old, reserved);
     try {
       const started = now();
-      const response = await provider.decideNextAuditQuestion(
+      const response = await getGateway().decideNextAuditQuestion(
         next.workflow,
         next.answers,
-        model,
+        {
+          sessionId: id,
+          ordinal: reserved.decisionCalls,
+          expiresAt: next.expiresAt,
+        },
       );
+      if (response.outcome === "finalize_with_unknowns") {
+        const ready = { ...next, phase: "ready", pending: null };
+        await save(id, reserved, ready);
+        return publicState(id, ready);
+      }
       log({
         event: "audit_interview_usage",
         elapsedMs: now() - started,
-        ...safeUsage(response),
+        ...response.usage,
       });
-      completed(response);
-      const parsed = interviewDecisionSchema.safeParse(response.output_parsed);
-      if (!parsed.success) fail(502, "INVALID_INTERVIEW");
-      const { status, question } = parsed.data;
+      const { status, question } = response.result;
       if ((status === "needs_clarification") !== (question !== null))
         fail(502, "INVALID_INTERVIEW");
       if (
@@ -118,9 +108,11 @@ export function createInterviewService({
       await save(id, reserved, done);
       return publicState(id, done);
     } catch (error) {
-      await store
-        .cas(id, reserved, { ...reserved, phase: "failed" })
-        .catch(() => {});
+      const recovery =
+        error instanceof GatewayError && error.beforeReservation
+          ? (old ?? { ...next, phase: "retry_start" })
+          : { ...reserved, phase: "failed" };
+      await store.cas(id, reserved, recovery).catch(() => {});
       throw error;
     }
   };
@@ -133,6 +125,8 @@ export function createInterviewService({
           const state = await read(input.requestId);
           if (JSON.stringify(state.workflow) !== JSON.stringify(workflow))
             fail(409, "INTERVIEW_CONFLICT");
+          if (state.phase === "retry_start")
+            return decide(input.requestId, state, state);
           return publicState(input.requestId, state);
         }
         return decide(input.requestId, null, {
@@ -182,28 +176,31 @@ export function createInterviewService({
       await save(id, state, reserved);
       try {
         const started = now();
-        const response = await provider.generateAuditAssessment(
+        const response = await getGateway().generateAuditAssessment(
           state.workflow,
           state.answers,
-          model,
+          { sessionId: id, expiresAt: state.expiresAt },
         );
         log({
           event: "audit_usage",
           elapsedMs: now() - started,
-          ...safeUsage(response),
+          ...response.usage,
         });
-        completed(response);
-        const parsed = auditResultSchema.safeParse(response.output_parsed);
-        if (!parsed.success) fail(502, "INVALID_ANALYSIS");
         await save(id, reserved, {
           ...reserved,
           phase: "complete",
-          result: parsed.data,
+          result: response.result,
         });
-        return { result: parsed.data };
+        return { result: response.result };
       } catch (error) {
         await store
-          .cas(id, reserved, { ...reserved, phase: "failed" })
+          .cas(
+            id,
+            reserved,
+            error instanceof GatewayError && error.beforeReservation
+              ? state
+              : { ...reserved, phase: "failed" },
+          )
           .catch(() => {});
         throw error;
       }

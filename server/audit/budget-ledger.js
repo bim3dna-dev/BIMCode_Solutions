@@ -6,10 +6,7 @@ import { z } from "zod";
 import { auditStageReservation } from "./budget-input.js";
 import { reconcileAuditUsage } from "./budget-pricing.js";
 
-const script = readFileSync(
-  new URL("./budget-ledger.lua", import.meta.url),
-  "utf8",
-);
+let script;
 export const BUDGET_KEY = "bimcode:audit:budget:{audit-credits}:v1:ledger";
 const witness = BUDGET_KEY + ":bootstrap";
 const envName = z.enum(["production", "preview", "development"]);
@@ -182,6 +179,7 @@ function validateReceipt(input, b, env, id) {
 }
 
 const successes = {
+  preflight: "ready",
   verifyInitialization: "absent",
   initialize: "initialized",
   activate: "activated",
@@ -201,6 +199,10 @@ const successes = {
 };
 const noGrant = ["conflict", "denied", "duplicate", "stale", "unavailable"];
 function client(command, identity) {
+  script ??= readFileSync(
+    new URL("./budget-ledger.lua", import.meta.url),
+    "utf8",
+  );
   const b = parsed(bindingSchema, identity);
   auditStageReservation("assessment", b.priceCardVersion);
   /** @param {string} action @param {Record<string, any>} p */
@@ -285,7 +287,8 @@ export function createBudgetLedger(command, identity, environment) {
     };
   };
   return {
-    admit({ kind, id, session, fingerprint, reservation }) {
+    preflight: () => run("preflight", { environment: env }),
+    admit({ kind, id, session, fingerprint, reservation, series }) {
       parsed(z.enum(["first", "decision", "direct"]), kind);
       const q = qualifiedQuote(
         kind === "direct" ? "assessment" : "decision",
@@ -294,12 +297,15 @@ export function createBudgetLedger(command, identity, environment) {
       );
       if (kind === "direct" && session !== undefined)
         throw new Error("Unexpected budget session");
+      if (series !== undefined && kind !== "direct")
+        throw new Error("Unexpected legacy budget identity");
       return run("admit", {
         ...target(id),
         kind,
         fingerprint: parsed(opaque, fingerprint),
         amount: quoteAmount(q),
         quote: JSON.stringify(q),
+        ...(series !== undefined && { series: parsed(opaque, series) }),
         ...(kind !== "direct" && { session: parsed(opaque, session) }),
         ...(kind === "first" && {
           finalAmount: quoteAmount(
@@ -322,7 +328,7 @@ export function createBudgetLedger(command, identity, environment) {
     lookup: (id) => run("lookup", target(id)),
     cancel: (id) => run("cancel", target(id)),
     markUncertain: (receipt) => run("uncertain", ref(receipt)),
-    settle(receipt, providerResponse) {
+    settle(receipt, providerResponse, includeAccounting = false) {
       const reference = ref(receipt);
       const usage = reconcileAuditUsage(receipt.reservation, providerResponse);
       const tokens =
@@ -337,13 +343,17 @@ export function createBudgetLedger(command, identity, environment) {
                 receipt.reservation.outputLimit,
               ),
             );
-      return run("settle", {
+      const acknowledgment = run("settle", {
         ...reference,
         hold: usage.status === "hold",
         pause: usage.pauseAdmissions,
         amount: ["1", String(tokens), usage.estimatedMicroUsd],
         outcome: hash(JSON.stringify(usage)),
       });
+      if (!includeAccounting) return acknowledgment;
+      return acknowledgment.then((result) =>
+        result.status === "applied" ? { ...result, accounting: usage } : result,
+      );
     },
   };
 }

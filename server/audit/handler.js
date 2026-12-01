@@ -1,17 +1,16 @@
 import { auditInputSchema } from "../../shared/audit-input.js";
-import { auditResultSchema } from "../../shared/audit-result.js";
 import {
   interviewRequestSchema,
   interviewAssessmentSchema,
 } from "../../shared/audit-interview.js";
 import { createInterviewStore, interviewClientIp } from "./interview-store.js";
 import { createInterviewService, InterviewError } from "./interview-service.js";
+import { toModelWorkflow } from "./provider.js";
 import {
-  createProvider,
-  DEFAULT_MODEL,
-  safeUsage,
-  toModelWorkflow,
-} from "./provider.js";
+  createAuditGateway,
+  GatewayError,
+  REQUEST_DEADLINE_MS,
+} from "./gateway.js";
 
 export const MAX_BODY_BYTES = 32768;
 const unavailable =
@@ -93,10 +92,12 @@ export function createAuditHandler({
   env = process.env,
   operation = "analyze",
   storeFactory = createInterviewStore,
-  providerFactory = createProvider,
+  gatewayFactory = createAuditGateway,
+  now = Date.now,
   log = (metadata) => console.info(JSON.stringify(metadata)),
 } = {}) {
   return async (request) => {
+    const deadline = now() + REQUEST_DEADLINE_MS;
     if (request.method !== "POST")
       return failure(
         405,
@@ -154,13 +155,19 @@ export function createAuditHandler({
       return failure(415, "UNSUPPORTED_ENCODING", "Send uncompressed JSON.");
     let interviewStore;
     if (operation === "interview") {
-      if (env.AUDIT_INTERVIEW_ENABLED !== "true") return failure(503, "UNAVAILABLE");
+      if (env.AUDIT_INTERVIEW_ENABLED !== "true")
+        return failure(503, "UNAVAILABLE");
       try {
         const ip = interviewClientIp(request, env);
         interviewStore = storeFactory(env);
         const limit = await interviewStore.consumeInterviewRequest(ip);
         if (!limit.allowed)
-          return failure(429, "RATE_LIMITED", "You've reached the analysis limit. Please wait a few minutes and try again.", { "Retry-After": String(limit.retryAfter) });
+          return failure(
+            429,
+            "RATE_LIMITED",
+            "You've reached the analysis limit. Please wait a few minutes and try again.",
+            { "Retry-After": String(limit.retryAfter) },
+          );
       } catch {
         return failure(503, "UNAVAILABLE");
       }
@@ -190,46 +197,49 @@ export function createAuditHandler({
         "Please review the required fields, lengths, and numeric values, then try again.",
       );
     try {
-      if (interviewMode) {
+      const getGateway = () => gatewayFactory(env, { now, deadline });
+      if ("action" in parsed.data || "interviewId" in parsed.data) {
         const service = createInterviewService({
           store: interviewStore ?? storeFactory(env),
-          provider: providerFactory(env.OPENAI_API_KEY),
-          model: env.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
+          getGateway,
+          now,
           log,
         });
         return reply(
           200,
-          operation === "interview"
+          "action" in parsed.data
             ? await service.interview(parsed.data)
             : await service.assess(parsed.data.interviewId),
         );
       }
-      const response = await providerFactory(env.OPENAI_API_KEY).analyze(
+      const { result, usage } = await getGateway().analyze(
         toModelWorkflow(parsed.data),
-        env.OPENAI_MODEL?.trim() || DEFAULT_MODEL,
+        parsed.data.contact,
       );
-      log({ event: "audit_usage", ...safeUsage(response) });
-      if (
-        response.output?.some(
-          (item) =>
-            item.type === "message" &&
-            item.content?.some((part) => part.type === "refusal"),
-        )
-      )
-        return failure(
-          422,
-          "ANALYSIS_REFUSED",
-          "We could not assess this workflow. Please review its description or request a manual review.",
-        );
-      if (response.status !== "completed")
-        return failure(502, "INCOMPLETE_ANALYSIS");
-      const result = auditResultSchema.safeParse(response.output_parsed);
-      if (!result.success) {
-        log({ event: "audit_failure", category: "invalid_output" });
-        return failure(502, "INVALID_ANALYSIS");
-      }
-      return reply(200, { result: result.data });
+      log({ event: "audit_usage", ...usage });
+      return reply(200, { result });
     } catch (error) {
+      if (error instanceof GatewayError) {
+        log({
+          event: "audit_failure",
+          category: "gateway",
+          status: error.status,
+        });
+        if (error.status === 429)
+          return failure(
+            429,
+            error.code,
+            "Analysis is busy. Please wait a minute before trying again.",
+            { "Retry-After": "60" },
+          );
+        if (!interviewMode && error.code === "ANALYSIS_REFUSED")
+          return failure(
+            422,
+            error.code,
+            "We could not assess this workflow. Please review its description or request a manual review.",
+          );
+        return failure(error.status, error.code);
+      }
       if (error instanceof InterviewError)
         return failure(error.status, error.code);
       const status = Number.isInteger(error?.status) ? error.status : null;

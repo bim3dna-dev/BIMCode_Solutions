@@ -31,6 +31,10 @@ export function auditStageReservation(stage, version, countedInputTokens) {
 const wireSchema = z.strictObject({
   model: z.string(),
   service_tier: z.string(),
+  prompt_cache_options: z.strictObject({
+    mode: z.literal("implicit"),
+    ttl: z.literal("30m"),
+  }),
   instructions: z.string().min(1),
   input: z.tuple([
     z.strictObject({ role: z.literal("user"), content: z.string().min(1) }),

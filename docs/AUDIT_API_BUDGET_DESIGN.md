@@ -1,5 +1,7 @@
 # M4.3 — Global AI API budget protection
 
+**M4.3C local implementation, December 1, 2026.** The branch now enforces one gateway for adaptive decisions, held finals, legacy direct analysis and explicitly authorized synthetic qualification. Bare CLI and ordinary development inference are closed. The original design, historical exposure inventory and M4.3A/B acceptance evidence follow. Use the implemented settings and lifecycle for new operations. [Gateway contract, failure matrix and bounded M4.3D runbook](AUDIT_GATEWAY_QUALIFICATION.md)
+
 **Design for review, 2026-11-30.** The deployed application can limit one interview or one IP. It cannot currently stop total website spend. Put admission to every OpenAI call behind one atomic ledger in the existing Upstash database. Keep the website, cached assessments, analytics and contact flow independent of admission to a new model call.
 
 **2026-12-01.** M4.3A implements offline input qualification, versioned pricing and usage reconciliation. Production still runs the original provider paths. [M4.3A qualification, ledger contract and operating gates](#m43a-provider-and-accounting-qualification)

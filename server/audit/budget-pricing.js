@@ -116,6 +116,9 @@ function inputBreakdown(input, details) {
   if (ttl !== undefined && ttl !== null) {
     if (
       !isRecord(ttl) ||
+      Object.keys(ttl).some(
+        (key) => key !== "ttl_30m_tokens" && key !== "ttl_12h_tokens",
+      ) ||
       !isCount(ttl.ttl_30m_tokens) ||
       !isCount(ttl.ttl_12h_tokens)
     )
@@ -173,16 +176,30 @@ export function reconcileAuditUsage(reservation, response) {
     inputTokens: isCount(input) ? input : null,
     outputTokens: isCount(output) ? output : null,
   });
-  if (response?.model !== card.model || response?.service_tier !== card.tier)
-    return { ...hold, reason: "unqualified_response" };
-
+  const qualifiedIdentity =
+    response?.model === card.model && response?.service_tier === card.tier;
   const total = usage?.total_tokens;
   const outputDetails = usage?.output_tokens_details;
   const reasoning = outputDetails?.reasoning_tokens;
   const breakdown = isCount(input)
     ? inputBreakdown(input, usage?.input_tokens_details)
     : null;
+  const cache = response?.prompt_cache_options;
+  // The documented 24h maximum retention is independent of the priced 30m write TTL.
+  const unexpectedCache =
+    (response?.prompt_cache_retention != null &&
+      response.prompt_cache_retention !== "24h") ||
+    (cache != null &&
+      (!isRecord(cache) ||
+        cache.ttl !== "30m" ||
+        cache.mode !== "implicit" ||
+        cache.comparison_response_id != null ||
+        Object.keys(cache).some(
+          (k) => !["mode", "ttl", "comparison_response_id"].includes(k),
+        )));
   if (
+    !qualifiedIdentity ||
+    unexpectedCache ||
     !isCount(input) ||
     !isCount(output) ||
     !isCount(total) ||
@@ -197,6 +214,7 @@ export function reconcileAuditUsage(reservation, response) {
     const knownOutput = Math.max(outputLimit, hold.outputTokens ?? 0);
     const rates = knownInput > card.shortContextMax ? card.long : card.short;
     const unknownRetention =
+      unexpectedCache ||
       (!breakdown && usage?.input_tokens_details != null) ||
       (breakdown?.write12h ?? 0) > 0;
     const worstInput = unknownRetention
@@ -205,7 +223,7 @@ export function reconcileAuditUsage(reservation, response) {
     const cost = costMicroUsd(rates, worstInput, knownOutput);
     return {
       ...hold,
-      reason: "invalid_usage",
+      reason: qualifiedIdentity ? "invalid_usage" : "unqualified_response",
       estimatedMicroUsd: cost.toString(),
     };
   }

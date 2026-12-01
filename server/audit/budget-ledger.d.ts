@@ -1,4 +1,4 @@
-/** M4.3B boundary only. Money fields are decimal strings of integer micro-USD. */
+/** Server ledger boundary. Money fields are decimal strings of integer micro-USD. */
 type Environment = "production" | "preview" | "development";
 
 export interface AuditReservation {
@@ -61,7 +61,7 @@ type Admission = {
   fingerprint: string;
   reservation: AuditReservation;
 } & (
-  | { kind: "direct"; session?: never }
+  | { kind: "direct"; session?: never; series?: string }
   | { kind: "first" | "decision"; session: string }
 );
 type CountResult<S extends string> = NoGrant | { status: S; count: number };
@@ -75,6 +75,7 @@ type Lookup =
     };
 
 export interface AuditBudgetLedger {
+  preflight(): Promise<Result<"ready">>;
   admit(request: Admission): Promise<Result<"reserved">>;
   prepareFinal(
     session: string,
@@ -92,13 +93,19 @@ export interface AuditBudgetLedger {
   cancel(id: string): Promise<CountResult<"released">>;
   settle(
     receipt: Receipt,
-    response:
-      | Partial<import("openai/resources/responses/responses").Response>
-      | null
-      | undefined,
+    response: ProviderEnvelope,
   ): Promise<Result<"applied">>;
+  settle(
+    receipt: Receipt,
+    response: ProviderEnvelope,
+    includeAccounting: true,
+  ): Promise<NoGrant | { status: "applied"; accounting: AuditReconciliation }>;
   markUncertain(receipt: Receipt): Promise<Result<"uncertain">>;
 }
+type ProviderEnvelope =
+  | Partial<import("openai/resources/responses/responses").Response>
+  | null
+  | undefined;
 
 interface Amount {
   calls: number;

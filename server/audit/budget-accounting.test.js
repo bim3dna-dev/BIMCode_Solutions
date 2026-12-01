@@ -9,7 +9,7 @@ import {
   reserveAuditUsage,
 } from "./budget-pricing.js";
 import { validInput } from "./fixtures.js";
-import { createProvider, toModelWorkflow } from "./provider.js";
+import { buildAuditRequest, toModelWorkflow } from "./provider.js";
 
 const baseURL = "https://api.openai.com/v1";
 const model = "gpt-6-astra";
@@ -43,27 +43,16 @@ const answers = Array.from({ length: MAX_QUESTIONS }, (_, i) => ({
 const requests = {};
 
 before(async () => {
-  // Capture the actual SDK wire bodies. Both SDK clients in this suite have
-  // in-process transports, so neither counting nor generation leaves Node.
-  const sent = [];
-  const provider = createProvider("unit-test-placeholder", {
-    fetch: async (_url, options) => {
-      sent.push(JSON.parse(options.body));
-      return Response.json({
-        object: "response",
-        status: "completed",
-        model,
-        output: [],
-      });
-    },
-  });
   const workflow = toModelWorkflow(validInput());
   workflow.description =
     'Cijevi Željezara, 配管, e\u0301, "quotes" and\na second line.';
-  await provider.decideNextAuditQuestion(workflow, answers.slice(0, 3), model);
-  await provider.generateAuditAssessment(workflow, answers, model);
-  await provider.analyze(workflow, model);
-  [requests.decision, requests.final, requests.legacy] = sent;
+  requests.decision = buildAuditRequest(
+    "decision",
+    workflow,
+    answers.slice(0, 3),
+  );
+  requests.final = buildAuditRequest("final", workflow, answers);
+  requests.legacy = buildAuditRequest("direct", workflow);
 });
 
 function quote(stage, request, count = 100) {
@@ -109,14 +98,18 @@ test("qualifies only the global Standard Astra card with an explicit serving tie
     );
 });
 
-test("all three current builders omit the tier and cannot claim a qualified reservation", async () => {
+test("all three builders pin the Standard tier and a missing tier cannot qualify", async () => {
   let calls = 0;
   for (const [name, request] of Object.entries(requests)) {
-    assert.equal(request.service_tier, undefined);
+    assert.equal(request.service_tier, "default");
+    assert.deepEqual(request.prompt_cache_options, {
+      mode: "implicit",
+      ttl: "30m",
+    });
     await assert.rejects(
       prepareAuditReservation({
         stage: name === "decision" ? "decision" : "assessment",
-        request,
+        request: { ...request, service_tier: undefined },
         baseURL,
         countInputTokens: async () => {
           calls++;
@@ -140,7 +133,13 @@ test("the SDK counting contract preserves real prompts, strict schemas, Unicode 
         assert.equal(String(url), baseURL + "/responses/input_tokens");
         assert.equal(method, "POST");
         const payload = JSON.parse(body);
-        const { store, max_output_tokens, service_tier, ...expected } = request;
+        const {
+          store,
+          max_output_tokens,
+          service_tier,
+          prompt_cache_options,
+          ...expected
+        } = request;
         assert.deepEqual(payload, expected);
         assert.equal(payload.text.format.strict, true);
         assert.ok(
