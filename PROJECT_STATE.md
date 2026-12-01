@@ -1,5 +1,15 @@
 # BIMCode Solutions — Project State
 
+## 2026-12-01 — M4.3B atomic Redis budget ledger
+
+**M4.3B passed offline qualification on `feature/m4-api-budget` from M4.3A commit `f9de7d51cfbb75e3d39d3314c55ac66865b69b28`.** The server module can reserve the first decision and final assessment together, admit later decisions individually, issue a single dispatch grant and reconcile actual usage against its original price card and UTC periods. Preview and Production have separate sublimits within one funding pool. The fixed seven-day pilot and its private owner policy require explicit initialization and activation. The deployed provider paths still operate under their existing controls.
+
+Local results were 132 passing Node tests with zero skips, including 41 new ledger tests. The Lua ran on a disposable Redis 8.12.0 instance. Twenty competing clients obtained one reservation for the last slot and twenty competing claims obtained one dispatch grant. Tests covered independent Preview clients, every individual limit, lost acknowledgments, Redis out-of-memory refusal, total ledger loss, expiration, calendar rollover, retention and full integer overrun accounting. The retention fixture held 256 settled receipts in 149,679 bytes. Time-boundary cases substituted the clock read only on the disposable instance.
+
+Both existing analytics collector browser suites, all six mocked handoff scenarios and the combined local collector/handoff privacy check passed. The production build reproduced the tracked site. Routing passed ten SPA cases and nine API/analytics exclusions. Type checking, whitespace checks and the secret-pattern scan passed. Git confirmed the local environment and private operator policy files are ignored and untracked.
+
+**Hosted qualification and M4.3C are pending.** No hosted ledger was created or activated. Upstash write authority, failover/restore durability, quota and latency at full receipt population require separate verification. M4.3C also requires count and tier qualification, an owner-controlled bootstrap record, complete gateway coverage including legacy and CLI paths, and a funded-credential cutover. The existing Production acceptance items below retain their prior status. [Ledger schema, example, failure recovery and integration prerequisites](docs/AUDIT_BUDGET_LEDGER.md)
+
 ## 2026-12-01 — M4.3A offline accounting foundation
 
 The local `feature/m4-api-budget` branch contains the versioned Astra price card, a full-request counter with an injected transport, usage reconciliation and type declarations for the future ledger. They cover decisions, adaptive finals and legacy assessments including the operator smoke path. The verified Production release is `1a31c1268e29d2ed8da24ae475caf2fa36aa0e7a` with per-IP and session controls and no aggregate budget.
@@ -22,7 +32,7 @@ Offline validation passed 91 Node tests including 15 accounting tests, all six m
 
 ## Metadata
 
-- Last updated 2026-11-30 (Europe/Sarajevo).
+- Last updated 2026-12-01 (Europe/Sarajevo).
 - Release base `origin/main` at `fb85e268f92a5aaf63f01d7d0074cea16f933cb6`.
 - Release parents are `feature/m4-analytics` at `802d262e818b295b3cee0e1a4d231f40458754e3` and `feature/m4-audit-handoff` at `e7b0a20c77d5e3fd9f6f06cb4e1b2a54d8198ea1`.
 - Latest relevant commit / M1 checkpoint: `fe2b496dd89fc0e12579e469debd961e1dd83430` — Milestone M1 complete... . Already existed at session start; `git push origin main` succeeded with `Everything up-to-date` on 2026-09-12. No duplicate commit or history rewrite.

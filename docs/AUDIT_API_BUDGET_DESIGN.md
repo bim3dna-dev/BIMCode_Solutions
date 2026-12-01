@@ -4,6 +4,8 @@
 
 **2026-12-01.** M4.3A implements offline input qualification, versioned pricing and usage reconciliation. Production still runs the original provider paths. [M4.3A qualification, ledger contract and operating gates](#m43a-provider-and-accounting-qualification)
 
+**2026-12-01 M4.3B implementation.** The offline ledger implements the owner-approved first-decision plus final hold and a fixed seven-day pilot. It uses a bounded snapshot and co-located bootstrap witness, with a separate claim before dispatch and floating capacity across UTC boundaries. This supersedes the original hash, grant-on-admission and final-hold alternatives below. The historical design and M4.3A pricing evidence remain available. Production integration and funded activation are pending. [Implemented ledger, owner contract and M4.3C prerequisites](AUDIT_BUDGET_LEDGER.md)
+
 ## Release evidence and outstanding acceptance
 
 | Evidence | Finding |

@@ -12,6 +12,20 @@ const stages = new Map([
   ],
 ]);
 
+// A final slot can be held before the final request exists. Only a counted
+// request may convert that capacity to a dispatch reservation.
+/** @param {string} stage @param {string} version @param {number} [countedInputTokens] */
+export function auditStageReservation(stage, version, countedInputTokens) {
+  const limits = stages.get(stage);
+  if (!limits) throw new Error("Unknown audit operation");
+  return reserveAuditUsage(
+    version,
+    countedInputTokens ?? limits.input,
+    limits.input,
+    limits.output,
+  );
+}
+
 // Restrict the contract to the exact text-only Audit request family. New
 // context sources, tools, cache policies and truncation require qualification.
 const wireSchema = z.strictObject({

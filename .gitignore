@@ -5,6 +5,7 @@ node_modules
 .env.local
 .env.*.local
 !.env.example
+/audit-budget-policy.local.json
 # Python
 __pycache__/
 *.py[cod]

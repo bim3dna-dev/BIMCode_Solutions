@@ -30,78 +30,154 @@ export type AuditReconciliation =
       pauseAdmissions: true;
     };
 
-export interface AuditAdmission {
-  operationHmac: string;
-  fingerprint: string;
-  environment: Environment;
-  expectedPolicy: string;
-  expectedGeneration: string;
-  reservation: AuditReservation;
+export interface BudgetBinding {
+  generation: string;
+  pilotId: string;
+  policyVersion: string;
+  priceCardVersion: string;
 }
 
-interface Receipt {
+type State =
+  | "HELD"
+  | "RESERVED"
+  | "DISPATCHED"
+  | "SETTLED"
+  | "RELEASED"
+  | "UNCERTAIN";
+type NoGrant =
+  | { status: "denied"; next?: "finalize_with_unknowns" }
+  | { status: "duplicate" | "conflict" | "stale"; state?: State }
+  | { status: "unavailable" | "indeterminate" };
+type Result<S extends string> = NoGrant | { status: S };
+type Receipt = Omit<BudgetBinding, "priceCardVersion"> & {
   id: string;
-  generation: string;
   environment: Environment;
-  policyVersion: string;
   reservation: AuditReservation;
   utcDay: string;
   utcMonth: string;
-  pilotId: string;
-}
+};
+type Admission = {
+  id: string;
+  fingerprint: string;
+  reservation: AuditReservation;
+} & (
+  | { kind: "direct"; session?: never }
+  | { kind: "first" | "decision"; session: string }
+);
+type CountResult<S extends string> = NoGrant | { status: S; count: number };
+type Lookup =
+  | NoGrant
+  | { status: "found"; state: "HELD" | "RESERVED" | "RELEASED" }
+  | {
+      status: "found";
+      state: "DISPATCHED" | "UNCERTAIN" | "SETTLED";
+      receipt: Receipt;
+    };
 
-export type AdmissionResult =
-  | { status: "granted"; receipt: Receipt }
-  | { status: "duplicate"; receipt: Receipt }
-  | { status: "conflict" | "denied" | "uncertain" };
-
-/** Only a fresh acknowledged grant permits dispatch. Transport ambiguity fences the operation. */
 export interface AuditBudgetLedger {
-  admit(request: AuditAdmission): Promise<AdmissionResult>;
+  admit(request: Admission): Promise<Result<"reserved">>;
+  prepareFinal(
+    session: string,
+    fingerprint: string,
+    reservation: AuditReservation,
+  ): Promise<Result<"reserved">>;
+  /** Only a freshly acknowledged granted result authorizes one provider send. */
+  claim(
+    id: string,
+    fingerprint: string,
+  ): Promise<
+    NoGrant | { status: "granted"; state: "DISPATCHED"; receipt: Receipt }
+  >;
+  lookup(id: string): Promise<Lookup>;
+  cancel(id: string): Promise<CountResult<"released">>;
   settle(
     receipt: Receipt,
-    usage: AuditReconciliation,
-  ): Promise<"applied" | "duplicate" | "conflict">;
-  markUncertain(
-    receipt: Receipt,
-    reason: "timeout" | "transport" | "missing_usage",
-  ): Promise<void>;
+    response:
+      | Partial<import("openai/resources/responses/responses").Response>
+      | null
+      | undefined,
+  ): Promise<Result<"applied">>;
+  markUncertain(receipt: Receipt): Promise<Result<"uncertain">>;
 }
 
-interface BudgetAmounts {
+interface Amount {
   calls: number;
   tokens: number;
   estimatedMicroUsd: string;
 }
-
-type OpeningWindow = {
-  id: string;
-  startsAtUtc: string;
-  endsAtUtc: string;
-} & (
-  | {
-      period: "utc-day" | "utc-month";
-      scope: "all" | Environment;
-      limits: BudgetAmounts;
-      held: BudgetAmounts;
-      settled: BudgetAmounts;
-    }
-  | {
-      period: "pilot";
-      scope: "all";
-      limitMicroUsd: string;
-      heldMicroUsd: string;
-      settledMicroUsd: string;
-    }
-);
-
-/** Operator-only. Initialization must never overwrite a live balance or recreate a lost generation. */
+interface ScopeLimits {
+  day: Amount;
+  month: Amount;
+  pilotMicroUsd: string;
+  maxActiveFinals: number;
+}
+export interface BudgetPolicy {
+  limits: Record<"all" | "production" | "preview", ScopeLimits> & {
+    development?: ScopeLimits;
+  };
+  maxReceipts: number;
+  retentionDays?: number;
+}
+export interface Opening {
+  period: string;
+  environment: Environment;
+  amount: Amount;
+}
+type Scope = "all" | Environment;
+type Totals = Record<Scope, [string, string, string]>;
+interface Inspection {
+  checkpoint: string;
+  now: number;
+  started?: number;
+  ends?: number;
+  paused: boolean;
+  incident: boolean;
+  fixed: Record<string, Totals>;
+  floating: Totals;
+  activeFinals: Record<Scope, number>;
+  states: Partial<Record<State, number>>;
+  count: number;
+  day: string;
+  month: string;
+}
 export interface AuditBudgetAdministration {
   initialize(
-    pool: string,
-    generation: string,
-    policy: string,
-    openings: readonly OpeningWindow[],
-  ): Promise<void>;
-  prune(cutoffUtc: string, batchLimit: number): Promise<number>;
+    policy: BudgetPolicy,
+    verifiedOpenings: Opening[],
+  ): Promise<Result<"initialized">>;
+  activate(): Promise<Result<"activated">>;
+  pause(): Promise<Result<"paused">>;
+  resume(): Promise<Result<"resumed">>;
+  inspect(): Promise<NoGrant | { status: "inspected"; data: Inspection }>;
+  recover(
+    checkpoint: string,
+    evidenceDigest: string,
+  ): Promise<Result<"recovered">>;
+  reapExpired(limit: number): Promise<CountResult<"released">>;
+  prune(limit: number): Promise<CountResult<"pruned">>;
 }
+
+export type RedisCommand = (args: string[]) => Promise<string>;
+export const BUDGET_KEY: string;
+export function budgetHmac(key: Buffer, ...parts: string[]): string;
+export function createBudgetLedger(
+  command: RedisCommand,
+  binding: BudgetBinding,
+  environment: Environment,
+): AuditBudgetLedger;
+export function createBudgetAdministration(
+  command: RedisCommand,
+  binding: BudgetBinding,
+  authorize: (
+    action: keyof AuditBudgetAdministration,
+    binding: BudgetBinding,
+  ) => boolean | Promise<boolean>,
+  bootstrapDirectory?: string,
+): AuditBudgetAdministration;
+export function createBudgetRedisCommand(
+  env: {
+    AUDIT_STATE_REDIS_REST_URL: string;
+    AUDIT_STATE_REDIS_REST_TOKEN: string;
+  },
+  fetcher?: typeof fetch,
+): RedisCommand;
