@@ -1,5 +1,23 @@
 # BIMCode Solutions — Project State
 
+## 2026-12-01 — M4.3A offline accounting foundation
+
+The local `feature/m4-api-budget` branch contains the versioned Astra price card, a full-request counter with an injected transport, usage reconciliation and type declarations for the future ledger. They cover decisions, adaptive finals and legacy assessments including the operator smoke path. The verified Production release is `1a31c1268e29d2ed8da24ae475caf2fa36aa0e7a` with per-IP and session controls and no aggregate budget.
+
+OpenAI's published Standard short-context rates were verified on December 1. Existing requests omit the serving tier and inherit the project's default. The new foundation requires an explicit Standard tier and global endpoint. Counts include instructions, multilingual workflow and answer history, message framing and the Structured Output schema. Cache writes have their own rate. Known usage overruns retain their full estimate and flag a pause. [Provider qualification, examples and M4.3B prerequisites](docs/AUDIT_API_BUDGET_DESIGN.md#m43a-provider-and-accounting-qualification)
+
+Offline validation passed 91 Node tests including 15 accounting tests, all six mocked handoff browser scenarios, the production build and Vercel rewrite checks for ten SPA routes and nine exclusions. The built assets reproduced the release. The secret-pattern scan covered 92 text files and found one existing synthetic URL fixture and zero credentials. Git confirmed `.env.local` is ignored and untracked. The provider checks used mocked transports. Live token-count parity, latency, billed serving tier and project controls remain owner-side qualification items. The final-assessment hold policy and private pilot limits require a decision before M4.3B.
+
+## 2026-11-30 — Production release and M4.3 design inspection
+
+**Independently verified.** Local and remote `main` and `release/m4-website` identify `1a31c1268e29d2ed8da24ae475caf2fa36aa0e7a`, the merge of the Analytics and Consultation Handoff feature commits. Vercel reported a successful Production deployment for that SHA at 19:04:44 UTC. The canonical `/audit` and analytics script returned HTTP 200. The public JavaScript matched an in-memory build of that source byte-for-byte using the public contact endpoint with local env-file loading disabled. The public stylesheet matched the committed asset. [Production deployment record](https://api.github.com/repos/bim3dna-dev/BIMCode_Solutions/deployments/8175515289/statuses)
+
+**Owner-reported.** The combined website is public and functioning. Outstanding acceptance evidence includes analytics ingestion and handoff privacy on the combined Production build, current Production Audit controls and end-to-end behavior, and receipt of an authorized synthetic Formspree inquiry in the destination mailbox. The commercial hosting decision remains open. Earlier milestone and Preview acceptance records below retain their original scope and dates.
+
+**M4.3 is at design review.** The current application has per-IP and per-session protections. A shared OpenAI budget has yet to be implemented. All 76 existing offline tests passed during inspection. The design covers every provider entry point, including direct assessments and the operator smoke script. [Global AI API budget design](docs/AUDIT_API_BUDGET_DESIGN.md)
+
+### Earlier integration checkpoint
+
 **Combined M4.0 Analytics and M4.2 consultation handoff are integrated on `release/m4-website`.** M4.0 has owner-accepted feature Preview evidence. Acceptance of the combined Preview and a commercial hosting decision are pending.
 
 ## Metadata
