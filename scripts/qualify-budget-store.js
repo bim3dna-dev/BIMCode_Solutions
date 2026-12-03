@@ -29,6 +29,44 @@ function scope(calls, tokens, estimatedMicroUsd, maxActiveFinals) {
     maxActiveFinals,
   };
 }
+
+// Compare charged periods and balances, including the zero-allowance website scopes.
+async function checkReceipt(admin, receipt, state, amount, paused) {
+  const snapshot = await admin.inspect();
+  if (snapshot.status !== "inspected")
+    throw new Error("Scratch inspection failed");
+  const { data } = snapshot;
+  const zero = ["0", "0", "0"];
+  const totals = (value) => ({
+    all: value,
+    development: value,
+    production: zero,
+    preview: zero,
+  });
+  for (const [period, row] of Object.entries(data.fixed)) {
+    const charged = ["pilot", receipt.utcDay, receipt.utcMonth].includes(
+      period,
+    );
+    assert.deepEqual(row, totals(charged ? amount : zero));
+  }
+  for (const period of ["pilot", receipt.utcDay, receipt.utcMonth])
+    assert.ok(data.fixed[period]);
+  assert.deepEqual(data.floating, totals(zero));
+  assert.deepEqual(data.activeFinals, {
+    all: 0,
+    production: 0,
+    preview: 0,
+    development: 0,
+  });
+  assert.deepEqual(data.states, { [state]: 1 });
+  assert.equal(data.count, 1);
+  assert.equal(data.paused, paused);
+  assert.equal(data.incident, false);
+  const utc = new Date(data.now * 1000).toISOString();
+  assert.equal(data.day, utc.slice(0, 10));
+  assert.equal(data.month, utc.slice(0, 7));
+  return data;
+}
 /** @param {NodeJS.ProcessEnv} env @param {string} stage @param {string} id
  * @param {{transport?:import("../server/audit/budget-ledger.js").RedisCommand, emit?:(record:object)=>void}} options */
 export async function qualifyStore(
@@ -51,28 +89,103 @@ export async function qualifyStore(
     !isAbsolute(ownerDir)
   )
     throw new Error("Qualification is closed");
+  const httpStatuses = {};
+  let transportFailure;
   const raw =
     transport ??
-    createBudgetRedisCommand({
-      AUDIT_STATE_REDIS_REST_URL: env.AUDIT_QUALIFICATION_REDIS_URL ?? "",
-      AUDIT_STATE_REDIS_REST_TOKEN: env.AUDIT_QUALIFICATION_REDIS_TOKEN ?? "",
-    });
+    createBudgetRedisCommand(
+      {
+        AUDIT_STATE_REDIS_REST_URL: env.AUDIT_QUALIFICATION_REDIS_URL ?? "",
+        AUDIT_STATE_REDIS_REST_TOKEN: env.AUDIT_QUALIFICATION_REDIS_TOKEN ?? "",
+      },
+      async (url, options) => {
+        try {
+          const response = await fetch(url, options);
+          httpStatuses[response.status] =
+            (httpStatuses[response.status] ?? 0) + 1;
+          if (!response.ok) {
+            // Only report known categories and primitive names, never a provider body, URL or headers.
+            const detail = await response
+              .clone()
+              .json()
+              .catch(() => null);
+            const message =
+              typeof detail?.error === "string" ? detail.error : "";
+            transportFailure = {
+              http: response.status,
+              kind: /quota|limit exceeded/i.test(message)
+                ? "quota"
+                : /not supported|unsupported|not allowed|unknown command/i.test(
+                      message,
+                    )
+                  ? "command_rejected"
+                  : /NOAUTH|NOPERM|unauthoriz/i.test(message)
+                    ? "authorization"
+                    : "http_error",
+              primitive: message
+                .match(/\b(PTTL|TIME|MSET|SET|GET|EVAL|sha1hex|cjson)\b/i)?.[0]
+                ?.toUpperCase(),
+              scriptLine: message.match(
+                /(?:user_script:|\bline\s+)(\d+)\b/i,
+              )?.[1],
+            };
+          }
+          return response;
+        } catch (error) {
+          const code = error?.cause?.code;
+          transportFailure = {
+            kind: ["TimeoutError", "AbortError"].includes(error?.name)
+              ? "timeout"
+              : "transport",
+            code: [
+              "ENOTFOUND",
+              "ECONNRESET",
+              "ECONNREFUSED",
+              "ETIMEDOUT",
+              "EAI_AGAIN",
+              "UND_ERR_CONNECT_TIMEOUT",
+            ].includes(code)
+              ? code
+              : undefined,
+          };
+          throw error;
+        }
+      },
+    );
   let calls = 0,
     maxMs = 0,
-    totalMs = 0,
-    discarded = 0;
-  const scoped = qualificationStore(id, async (args) => {
-    if (Date.now() >= until || ++calls > 24)
+    totalMs = 0;
+  const discarded = { admit: 0, claim: 0, settle: 0 };
+  const dropStatus = { admit: "reserved", claim: "granted", settle: "applied" };
+  const ledgerKey = "bimcode:audit:qualification:{" + id + "}:v1:ledger";
+  let lastOperation,
+    maxRequestBytes = 0;
+  const sendScratch = async (args) => {
+    if (args[0] === "EVAL")
+      assert.deepEqual(args.slice(2, 5), [
+        "2",
+        ledgerKey,
+        ledgerKey + ":bootstrap",
+      ]);
+    else assert.deepEqual(args, ["GET", ledgerKey]);
+    if (Date.now() >= until || calls >= 24)
       throw new Error("Scratch command bound reached");
+    calls++;
+    lastOperation = args[5] ?? "read_snapshot";
+    maxRequestBytes = Math.max(
+      maxRequestBytes,
+      Buffer.byteLength(JSON.stringify(args)),
+    );
     const begun = performance.now();
     try {
       const value = await raw(args);
+      const action = args[5];
       if (
         stage === "lost-ack" &&
-        args[5] === "claim" &&
-        JSON.parse(value).status === "granted"
+        Object.hasOwn(dropStatus, action) &&
+        JSON.parse(value).status === dropStatus[action]
       ) {
-        discarded++;
+        discarded[action]++;
         throw new Error("Synthetic lost acknowledgment");
       }
       return value;
@@ -81,7 +194,8 @@ export async function qualifyStore(
       totalMs += ms;
       maxMs = Math.max(maxMs, ms);
     }
-  });
+  };
+  const scoped = qualificationStore(id, sendScratch);
   const dir = join(ownerDir, id);
   const admin = createBudgetAdministration(
     scoped.command,
@@ -173,14 +287,34 @@ export async function qualifyStore(
     const admissions = await Promise.all(
       clients.map((c, i) => c.admit({ kind: "direct", ...operations[i] })),
     );
+    const loss = stage === "lost-ack";
     assert.deepEqual(admissions.map((r) => r.status).sort(), [
       "denied",
       "denied",
       "denied",
-      "reserved",
+      loss ? "indeterminate" : "reserved",
     ]);
-    const winner =
+    assert.equal(discarded.admit, loss ? 1 : 0);
+    let winner =
       operations[admissions.findIndex((r) => r.status === "reserved")];
+    if (loss) {
+      const lookups = await Promise.all(
+        clients.map((c, i) => c.lookup(operations[i].id)),
+      );
+      assert.deepEqual(lookups.map((r) => r.status).sort(), [
+        "found",
+        "stale",
+        "stale",
+        "stale",
+      ]);
+      const index = lookups.findIndex((r) => r.status === "found");
+      assert.deepEqual(lookups[index], { status: "found", state: "RESERVED" });
+      winner = operations[index];
+      assert.deepEqual(
+        await clients[index].admit({ kind: "direct", ...winner }),
+        { status: "duplicate", state: "RESERVED" },
+      );
+    }
     const claims = await Promise.all(
       clients.map((c) => c.claim(winner.id, winner.fingerprint)),
     );
@@ -191,7 +325,7 @@ export async function qualifyStore(
       "duplicate",
       expected,
     ]);
-    assert.equal(discarded, stage === "race" ? 0 : 1);
+    assert.equal(discarded.claim, loss ? 1 : 0);
     const entry = await clients[0].lookup(winner.id);
     if (
       entry.status !== "found" ||
@@ -199,6 +333,22 @@ export async function qualifyStore(
       !("receipt" in entry)
     )
       throw new Error("Missing scratch fence");
+    let outstanding;
+    if (loss) {
+      const data = await checkReceipt(
+        admin,
+        entry.receipt,
+        "DISPATCHED",
+        ["1", "16000", "350000"],
+        false,
+      );
+      outstanding = data.fixed.pilot.all;
+    } else {
+      const grant = claims.find((r) => r.status === "granted");
+      if (grant?.status !== "granted")
+        throw new Error("Missing acknowledged grant");
+      assert.deepEqual(grant.receipt, entry.receipt);
+    }
     const measured = {
       model: "gpt-6-astra",
       service_tier: "default",
@@ -217,31 +367,78 @@ export async function qualifyStore(
       );
     assert.equal(
       (await clients[0].settle(entry.receipt, envelope)).status,
-      "applied",
+      loss ? "indeterminate" : "applied",
     );
+    assert.equal(discarded.settle, loss ? 1 : 0);
     assert.equal(
       (await clients[1].settle(entry.receipt, envelope)).status,
       "duplicate",
     );
     assert.equal((await admin.pause()).status, "paused");
-    const s = await admin.inspect();
-    if (s.status !== "inspected") throw new Error("Scratch inspection failed");
-    assert.deepEqual(s.data.fixed.pilot.all, ["1", "500", "5000"]);
+    const settled = ["1", "500", "5000"];
+    const final = await checkReceipt(
+      admin,
+      entry.receipt,
+      "SETTLED",
+      settled,
+      true,
+    );
+    if (loss) {
+      const repeat = await checkReceipt(
+        admin,
+        entry.receipt,
+        "SETTLED",
+        settled,
+        true,
+      );
+      assert.equal(repeat.checkpoint, final.checkpoint);
+      assert.ok(repeat.now >= final.now);
+    }
+    const ledgerOperations = calls;
+    assert.equal(ledgerOperations, loss ? 23 : 16);
+    // One read of this exact scratch key measures payload storage. Every successful
+    // inspection already compared the snapshot's manifest against the separate witness.
+    const sealed = await sendScratch(["GET", ledgerKey]);
+    const json = sealed.slice(40);
+    assert.equal(sealed.slice(0, 40), final.checkpoint);
+    assert.equal(
+      createHash("sha1").update(json).digest("hex"),
+      final.checkpoint,
+    );
+    const manifest = JSON.parse(json).manifest;
+    assert.match(manifest, /^[a-f0-9]{64}$/);
+    const ledgerBytes = Buffer.byteLength(sealed);
+    assert.ok(ledgerBytes <= 512 * 1024 + 40);
     emit({
       admissions: 1,
-      acknowledgedGrants: stage === "race" ? 1 : 0,
+      rejectedAdmissions: 3,
+      acknowledgedGrants: loss ? 0 : 1,
+      duplicateClaims: 3,
       discarded,
-      settled: s.data.states.SETTLED,
-      paused: s.data.paused,
-      day: s.data.day,
-      redisUnixSeconds: s.data.now,
+      outstandingBeforeSettlement: outstanding,
+      fixedPilot: final.fixed.pilot.all,
+      settled: final.states.SETTLED,
+      paused: final.paused,
+      repeatInspection: loss,
+      ledgerOperations,
+      ledgerBytes,
+      witnessBytes: Buffer.byteLength(manifest),
+      keyNameBytes:
+        Buffer.byteLength(ledgerKey) +
+        Buffer.byteLength(ledgerKey + ":bootstrap"),
+      day: final.day,
+      redisUnixSeconds: final.now,
     });
   } finally {
     emit({
       stage,
       restCommands: calls,
+      lastOperation,
+      maxRequestBytes,
       maxRestMs: maxMs,
       summedRestMs: totalMs,
+      elapsedMs: Date.now() - start,
+      ...(transport ? {} : { httpStatuses, transportFailure }),
     });
   }
 }

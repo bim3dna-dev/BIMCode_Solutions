@@ -807,7 +807,7 @@ describe(
       for (const stage of ["race", "lost-ack", "prepare-provider"]) {
         const run = randomUUID(),
           logs = [],
-          keys = [];
+          commands = [];
         const e = {
           AUDIT_QUALIFICATION_CONFIRM: run,
           AUDIT_QUALIFICATION_UNTIL: new Date(
@@ -817,22 +817,56 @@ describe(
         };
         const options = {
           transport: (args) => {
-            keys.push(...args.slice(3, 5));
+            commands.push(args);
             return f.raw(args);
           },
           emit: (r) => logs.push(r),
         };
         await qualifyStore(e, stage, run, options);
+        const key = "bimcode:audit:qualification:{" + run + "}:v1:ledger";
+        if (stage !== "prepare-provider") {
+          const [result, metrics] = logs;
+          const loss = stage === "lost-ack";
+          assert.deepEqual(
+            result.discarded,
+            loss
+              ? { admit: 1, claim: 1, settle: 1 }
+              : { admit: 0, claim: 0, settle: 0 },
+          );
+          assert.equal(result.acknowledgedGrants, loss ? 0 : 1);
+          assert.equal(result.repeatInspection, loss);
+          assert.deepEqual(
+            result.outstandingBeforeSettlement,
+            loss ? ["1", "16000", "350000"] : undefined,
+          );
+          assert.deepEqual(result.fixedPilot, ["1", "500", "5000"]);
+          assert.equal(result.ledgerOperations, loss ? 23 : 16);
+          assert.equal(metrics.restCommands, commands.length);
+          assert.equal(metrics.restCommands, result.ledgerOperations + 1);
+          assert.ok(commands.slice(0, -1).every((c) => c[0] === "EVAL"));
+          assert.deepEqual(commands.at(-1), ["GET", key]);
+          assert.equal(result.ledgerBytes, await f.raw(["STRLEN", key]));
+          assert.equal(
+            result.witnessBytes,
+            await f.raw(["STRLEN", key + ":bootstrap"]),
+          );
+        }
         await qualifyStore(e, "inspect", run, options);
         if (stage === "prepare-provider") {
           await qualifyStore(e, "pause", run, options);
           await qualifyStore(e, "reap", run, options);
         }
-        assert.ok(
-          keys.every((k) =>
-            k.startsWith("bimcode:audit:qualification:{" + run + "}:"),
-          ),
-        );
+        for (const command of commands) {
+          if (command[0] === "GET") assert.deepEqual(command, ["GET", key]);
+          else {
+            assert.equal(command[0], "EVAL");
+            assert.deepEqual(command.slice(2, 5), [
+              "2",
+              key,
+              key + ":bootstrap",
+            ]);
+          }
+        }
         assert.ok(
           logs.filter((r) => r.stage).every((r) => r.restCommands <= 24),
         );

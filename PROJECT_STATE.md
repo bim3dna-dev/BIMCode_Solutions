@@ -1,5 +1,26 @@
 # BIMCode Solutions — Project State
 
+## 2026-12-03 — M4.3D.1 hosted Upstash qualification
+
+**PASS for both Redis-only drills on the replacement `bimcode-audit-shared` database.** The race admitted one of four contenders and delivered exactly one dispatch grant. The lost-ack drill discarded the successful reservation, dispatch and reconciliation acknowledgments, delivered zero dispatch grants, retained the full outstanding charge and reconciled the synthetic receipt exactly once. Both pools ended paused with one settled receipt each. Hosted execution was confined to the four scratch keys.
+
+| Hosted run | Scratch UUID | HTTP 200 requests | Helper elapsed | Longest REST request |
+| --- | --- | ---: | ---: | ---: |
+| Last-slot race | `cecf940e-d711-45b0-85ce-c11aac0a5204` | 17 | 2,149 ms | 440 ms |
+| Three lost acknowledgments | `25b328b3-fed1-4845-883c-7dced08924c5` | 24 | 2,581 ms | 327 ms |
+
+The hosted interval was 12:54:24–12:54:30 UTC. The 23-operation lost-ack sequence fit its approved limit with one final storage read. Total logical storage was 6,002 bytes including key names. The host preserved both private evidence files and bootstrap witnesses, then removed the temporary encrypted handoff. There were zero OpenAI requests. The funded pool, application Redis keys and website release received no changes from this milestone.
+
+**Offline regression.** All 154 Node tests passed with zero skips, including the expanded operator rehearsal on disposable Redis. The legacy direct path still HMACs normalized contact and workflow under the environment and pilot. Duplicate submissions receive generic unavailability. They retrieve no previous assessment, contact or session. The regression covers replay across UTC midnight and independent submission with a different contact email. Build, routing, server type checking, whitespace and secret-pattern checks passed.
+
+**Remaining gates.** M4.3D.2 requires separate authorization, isolated project credentials and verified provider hard spending controls before its bounded count and generation. Provider billing and count/tier/cache parity, Vercel packaging, full-population latency and recovery of acknowledged grants across failover or restore remain open. The owner supplied plan ceilings. Database-wide remaining quota and free storage were unavailable. [Hosted measurements, ownership and limits](docs/AUDIT_GATEWAY_QUALIFICATION.md#hosted-redis-evidence)
+
+### Earlier blocked preflight
+
+The owner reports that the former `bimcode-audit-preview/dear-drum` database appeared inactive/deleted and identifies `bimcode-audit-shared` (Free tier, AWS `us-east-1`) as its replacement. The designated REST endpoint is `https://adequate-satyr-99171.upstash.io`. Backup restoration and continuity of the former database's contents are unverified. The owner reports that the hosted M4.3 funding ledger has never been activated.
+
+The first December 3 preflight stopped on `feature/m4-api-budget` at `e9777066c6b4000d578a1908b633863c1f07883f`. The host and workspace processes lacked the three private qualification settings. That attempt issued zero hosted commands and allocated no scratch UUIDs. The subsequent owner-provided Windows handoff enabled the two hosted runs recorded above. The December 1 test record remains the original offline baseline.
+
 ## 2026-12-01 — M4.3C centralized budget-enforced OpenAI gateway
 
 **Local technical qualification passed** on `feature/m4-api-budget`, based on M4.3B `b2dd9ef5ce1e624ab7af81f356c7ca3152ce61b3`. Interview decisions, held final assessments, legacy direct assessments and the explicitly bounded qualification CLI now use one server-only gateway. It counts the immutable request, reserves shared and environment capacity, requires fresh dispatch authority, sends once and settles the original usage before interpreting Structured Output. A finished interview serves its cached result without another count or generation. The private approved pilot policy and active-final limits were verified locally.
