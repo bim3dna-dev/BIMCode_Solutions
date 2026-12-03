@@ -1,6 +1,6 @@
 # Audit inference gateway and M4.3D qualification
 
-**Current verdict, December 3, 2026.** M4.3C passed offline gateway qualification. M4.3D.1 passed both bounded, Redis-only drills on the replacement Upstash database. Funded OpenAI qualification, hosted failover durability and Vercel packaging remain pending. Each live phase requires separate owner authorization. [Hosted Redis evidence](#hosted-redis-evidence)
+**Current verdict, December 3, 2026.** M4.3C passed offline gateway qualification. M4.3D.1 passed both hosted Redis drills. The authorized M4.3D.2 provider attempt is blocked in preflight and its one-shot allowance is unused. Hosted failover durability and Vercel packaging remain open. [Hosted Redis evidence](#hosted-redis-evidence) · [D.2 preflight](#d2-windows-handoff-and-preflight)
 
 ## Call inventory
 
@@ -113,6 +113,56 @@ Obtain separate authorization for exactly **one authenticated count and one gene
 5. Execute `node scripts/qualify-budget-store.js inspect $run`. Require one `SETTLED` decision and one `HELD` final, with totals matching the observed evidence. Compare the dedicated project's eventual usage and actual billing privately. Retain the provisional status while billing is pending. Close the test with `node scripts/qualify-budget-store.js pause $run`. After 30 minutes and a fresh separately authorized time window for this **same UUID**, run `node scripts/qualify-budget-store.js reap $run` and `inspect` again. Only the undispatched final can be released. Preserve attempt markers, witnesses and unresolved receipts. Retain terminal receipts for the approved retention and protect the evidence outside Redis.
 
 On any ambiguous network reply, timeout, count mismatch, wrong tier/cache class, overrun, budget incident, exhausted allowance, missing evidence or unexpected traffic, **stop before another provider attempt**. Use `inspect` and `pause` on the same scratch UUID, keep any dispatched exposure, and compare authoritative provider usage before manual resolution. Never substitute the Redis-only drill's fabricated usage for a funded settlement. Remove temporary secrets from the shell and retire dedicated access under owner control. Preserve sanitized evidence and keep keys, raw HTTP headers, prompts, responses and customer information out of logs and source control.
+
+#### D.2 Windows handoff and preflight
+
+**December 3 preflight at `4e919ea` — BLOCKED.** All six qualification inputs were absent from the Windows host process and the user/machine settings. Both D.1 private evidence records were present. A filename search of the owner directory and common Windows document, download and screenshot folders found no matching D.2 handoff or account evidence. The desktop connector reported a missing native pipe (Windows error 2). The dedicated-project key assignment, saved $1 project hard limit and current Redis capacity readings remain unverified. Actual totals were zero hosted Redis requests, zero Responses counts and zero generations. No UUID, attempt marker, reservation or final hold was created. There is no expiry to reap. Provider billing was not inspected.
+
+The offline contract check used the CLI's synthetic first-decision fixture, the global endpoint, `gpt-6-astra`, explicit default tier, implicit 30-minute cache, strict decision schema, `store: false` and zero SDK retries. The local count stub received the model, instructions, input, reasoning and text/schema settings from the frozen generation request. At 8,000 input and 600 output tokens the price card reserves exactly 130,000 micro-USD. An 8,001-token stub count was rejected. The one-shot regression passed on loopback Redis with intercepted SDK HTTP. Live count parity, serving tier, cache/usage, latency, schema, settlement and provider billing all await an actual attempt. [Published model prices](https://developers.openai.com/api/docs/models/gpt-6-astra)
+
+Before creating a run, save or identify dated redacted evidence outside the checkout:
+
+- In the dedicated project's **Limits → Spend → Edit spend limit**, verify the saved monthly limit is **$1** with **Enforce a hard limit** enabled. In the same project verify the key assignment, model and Responses permissions, available spend and absence of unrelated callers. Keep the key secret. An owner-supplied observation should identify which settings the owner actually saw. [OpenAI spend controls](https://developers.openai.com/api/docs/guides/spend-limits)
+- For `bimcode-audit-shared`, record current monthly commands used or remaining and current data size or free storage. The D.1 figures are plan ceilings. The ordinary success path through post-expiry inspection takes **13 outer Redis commands** (3 prepare, 1 opening inspection, 5 one-shot gateway, 1 closing inspection, 1 pause, 1 reap, 1 final inspection). Twelve are Lua scripts with at most six inner Redis calls each. A failed settlement can add an uncertainty write. Allow headroom for concurrent database users. The three new key names plus their values fit within **524,648 logical bytes** at the ledger's maximum serialized size, before database overhead. [Upstash usage metrics](https://upstash.com/docs/redis/howto/metrics-and-charts)
+
+Use private Windows PowerShell under the same Windows account as the host runner. The block writes only the temporary handoff. Windows encrypts its three SecureString fields for this user and machine. This block passed a synthetic, in-memory CLIXML round trip on the host without writing a file. The existing owner directory and any existing handoff are preserved.
+
+```powershell
+$ErrorActionPreference = 'Stop'
+$ownerDir = Join-Path $env:LOCALAPPDATA 'BIMCode\AuditQualification'
+$handoffPath = Join-Path $env:LOCALAPPDATA 'BIMCode-M43D2-handoff.clixml'
+if (!(Test-Path -LiteralPath $ownerDir -PathType Container)) { throw 'Existing owner directory missing' }
+if (Test-Path -LiteralPath $handoffPath) { throw 'D.2 handoff already exists' }
+
+$projectId = (Read-Host 'Dedicated OpenAI qualification project ID').Trim()
+if (!$projectId) { throw 'Project ID missing' }
+$openaiKey = Read-Host 'Key assigned to that dedicated project' -AsSecureString
+$redisToken = Read-Host 'bimcode-audit-shared REST write token' -AsSecureString
+$bytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$hmac = $null
+try {
+    if (!$openaiKey.Length -or !$redisToken.Length) { throw 'A required credential is empty' }
+    $rng.GetBytes($bytes)
+    $hmac = ConvertTo-SecureString ([Convert]::ToBase64String($bytes)) -AsPlainText -Force
+    [pscustomobject]@{
+        AUDIT_QUALIFICATION_PROJECT_ID  = $projectId
+        AUDIT_QUALIFICATION_OPENAI_KEY  = $openaiKey
+        AUDIT_QUALIFICATION_HMAC_KEY    = $hmac
+        AUDIT_QUALIFICATION_REDIS_URL   = 'https://adequate-satyr-99171.upstash.io'
+        AUDIT_QUALIFICATION_REDIS_TOKEN = $redisToken
+        AUDIT_QUALIFICATION_OWNER_DIR   = $ownerDir
+    } | Export-Clixml -LiteralPath $handoffPath -NoClobber
+} finally {
+    [Array]::Clear($bytes, 0, $bytes.Length)
+    $rng.Dispose()
+    $openaiKey.Dispose()
+    $redisToken.Dispose()
+    if ($null -ne $hmac) { $hmac.Dispose() }
+}
+```
+
+Supply the paths or readings for the redacted account evidence separately. The host runner assigns `Import-Clixml -LiteralPath $handoffPath` to a variable, binds the six fields to its process environment privately and verifies the project, Redis origin and owner directory before opening a fresh UUID/window. It executes the prepare, inspection and one-shot commands in steps 3–5 above as children of that same PowerShell process. The owner only needs to prepare the handoff. Preserve the dated evidence, bootstrap witness and attempt marker. Remove only the temporary handoff once its credentials are no longer needed.
 
 ### 4. Separate website activation and rollback
 

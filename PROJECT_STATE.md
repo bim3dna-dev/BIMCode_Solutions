@@ -1,5 +1,13 @@
 # BIMCode Solutions — Project State
 
+## 2026-12-03 — M4.3D.2 provider qualification preflight
+
+**BLOCKED before the first hosted request.** The owner authorized up to one authenticated count and one synthetic interview decision with an application estimate of at most $0.13. Preflight started on `feature/m4-api-budget` at `4e919eaa57cabb4e743edcc28d07833e8fc4cf81`. The Windows host had none of the six private qualification settings and no D.2 encrypted handoff. A targeted file search found no matching dashboard evidence, and the runner could not open the account dashboards. The dedicated project/key assignment, enabled $1 monthly project hard limit and current Upstash command and storage headroom remain unverified. Both D.1 evidence files were present.
+
+**Actual activity.** Zero hosted Redis requests, zero provider counts and zero generations. No D.2 scratch UUID, owner record, reservation, final hold or settlement was created. There is no hold expiry or handoff to clean up. Live model/tier, usage, count parity, latency, schema, application cost from usage and provider billing have no observation for this run.
+
+**Offline preparation.** The synthetic CLI request passed a local contract check. A stubbed count of 8,000 produced a 130,000 micro-USD decision reservation and 8,001 was rejected. The separate 350,000 micro-USD final hold grants no dispatch authority. The targeted one-shot test passed with intercepted SDK HTTP and disposable Redis. The full 154-test result below belongs to D.1. [Operator handoff and Redis headroom](docs/AUDIT_GATEWAY_QUALIFICATION.md#d2-windows-handoff-and-preflight)
+
 ## 2026-12-03 — M4.3D.1 hosted Upstash qualification
 
 **PASS for both Redis-only drills on the replacement `bimcode-audit-shared` database.** The race admitted one of four contenders and delivered exactly one dispatch grant. The lost-ack drill discarded the successful reservation, dispatch and reconciliation acknowledgments, delivered zero dispatch grants, retained the full outstanding charge and reconciled the synthetic receipt exactly once. Both pools ended paused with one settled receipt each. Hosted execution was confined to the four scratch keys.
