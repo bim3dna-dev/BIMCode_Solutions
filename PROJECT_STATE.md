@@ -1,5 +1,15 @@
 # BIMCode Solutions — Project State
 
+## 2026-12-03 — M4.3D.2 live provider qualification
+
+**BLOCKED at OpenAI authentication.** The one-shot gateway sent **one** `POST /v1/responses/input_tokens`. OpenAI returned HTTP 401 `invalid_api_key` in 935 ms to response headers. The count produced no token total. There were **zero generation requests** and no retry. The one-shot marker is consumed.
+
+The Windows runner privately matched the handoff's project ID and masked key suffix to the owner's key-details screenshot for `BIMCode-M43D2-Qualification`. The owner approved the displayed **individual-key** $1 monthly cap and All key-level permissions for this run. The capture showed $0.00 used before the attempt. A project-level hard limit was not verified. The owner's Upstash readings of 240/500,000 commands, 6 KB/250 MB storage and 839 KB/10 GB bandwidth provided headroom.
+
+**Redis qualification.** The first opening inspection rejected Upstash's empty array for zero receipt-state counts. With owner approval, local commit `54d09fb660d8e97ff4495fe05fba71aefe803baa` normalized this one case and preserved strict validation of malformed replies. All 61 ledger/gateway tests and the server type check passed. The corrected CLI inspected the **same** paused UUID `674b024d-ef22-4f05-9c1f-193b784b3f54`, then verified a clean active pool after resume.
+
+**Closure.** The final inspection and sealed read verified an incident-free, paused pool with zero receipts and zero fixed and floating balances. No decision reservation, final hold or settlement was created. The Windows host removed the temporary handoff and preserved the owner records and marker. No hold needs reaping. The application booked zero micro-USD. Provider billing was not independently reconciled. Live count parity, returned model/tier, usage/cache categories, generation latency and schema remain untested. A future attempt requires a usable full credential for the same project and fresh explicit authorization for another count. [Hosted qualification evidence](docs/AUDIT_GATEWAY_QUALIFICATION.md#d2-live-provider-attempt)
+
 ## 2026-12-03 — M4.3D.2 provider qualification preflight
 
 **BLOCKED before the first hosted request.** The owner authorized up to one authenticated count and one synthetic interview decision with an application estimate of at most $0.13. Preflight started on `feature/m4-api-budget` at `4e919eaa57cabb4e743edcc28d07833e8fc4cf81`. The Windows host had none of the six private qualification settings and no D.2 encrypted handoff. A targeted file search found no matching dashboard evidence, and the runner could not open the account dashboards. The dedicated project/key assignment, enabled $1 monthly project hard limit and current Upstash command and storage headroom remain unverified. Both D.1 evidence files were present.

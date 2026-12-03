@@ -1,6 +1,6 @@
 # Audit inference gateway and M4.3D qualification
 
-**Current verdict, December 3, 2026.** M4.3C passed offline gateway qualification. M4.3D.1 passed both hosted Redis drills. The authorized M4.3D.2 provider attempt is blocked in preflight and its one-shot allowance is unused. Hosted failover durability and Vercel packaging remain open. [Hosted Redis evidence](#hosted-redis-evidence) · [D.2 preflight](#d2-windows-handoff-and-preflight)
+**Current verdict, December 3, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed the corrected scratch inspection and is **BLOCKED at OpenAI authentication**. Its single count request returned HTTP 401 `invalid_api_key`. It sent zero generations. Scratch cleanup is complete. Hosted failover durability and Vercel packaging remain open. [Hosted Redis evidence](#hosted-redis-evidence) · [D.2 live provider attempt](#d2-live-provider-attempt)
 
 ## Call inventory
 
@@ -163,6 +163,38 @@ try {
 ```
 
 Supply the paths or readings for the redacted account evidence separately. The host runner assigns `Import-Clixml -LiteralPath $handoffPath` to a variable, binds the six fields to its process environment privately and verifies the project, Redis origin and owner directory before opening a fresh UUID/window. It executes the prepare, inspection and one-shot commands in steps 3–5 above as children of that same PowerShell process. The owner only needs to prepare the handoff. Preserve the dated evidence, bootstrap witness and attempt marker. Remove only the temporary handoff once its credentials are no longer needed.
+
+#### D.2 hosted opening inspection
+
+**December 3 at `f233e54`.** The same-account Windows host decrypted the handoff, matched the exact project ID and masked secret suffix against the key's Project metadata, and verified the Redis origin, owner directory and canonical 32-byte HMAC. The owner explicitly accepted the active key's $1 monthly cap and All key-level permissions for this one run. Its dashboard showed $0.00 used, last used Never and enforcement status Inactive. OpenAI uses Inactive while a configured limit is not currently blocking traffic. The screenshot establishes a key-level control only. [OpenAI spend controls](https://developers.openai.com/api/docs/guides/spend-limits)
+
+The owner's Upstash readings were 240/500,000 commands, 6 KB/250 MB storage and 839 KB/10 GB bandwidth. The 499,760 remaining monthly commands and reported storage accommodate the bounded operation. Concurrent traffic and provider-billed Redis command deltas were not measured.
+
+| Stage on scratch UUID `674b024d-ef22-4f05-9c1f-193b784b3f54` | Observed result |
+| --- | --- |
+| Preparation, starting 15:55:23 UTC | Three successful REST requests. Shared and development caps were two slots, 24,600 tokens and 480,000 estimated micro-USD. Production and Preview caps were zero. |
+| Opening and closing inspection | Each used one REST request and received HTTP 200. Both CLI inspections exited unsuccessfully. The provider CLI was never invoked. |
+| Pause and exact-key read | One pause request and one read of the sealed ledger verified the pool paused at 15:55:28 UTC, incident false, zero receipts. The private bootstrap witness and evidence file were retained. |
+| Read-only diagnosis, 15:56:42 UTC | One additional inspection returned the correct nonce and `inspected`. Upstash encoded the zero-receipt state counts as `[]`. The unmodified adapter returned `indeterminate`. An offline replay that changed only this field to `{}` passed. Fixed and floating totals were zero. |
+
+Up to this first stop the runner sent eight hosted scratch commands, zero OpenAI counts and zero generations. The pool had no attempt marker, reservation, hold or settlement. The handoff was retained for the unused allowance. The diagnostic replay provided no authority to dispatch.
+
+#### D.2 live provider attempt
+
+The owner authorized an inspection adapter correction, targeted tests and continuation of the **same** UUID and unused allowance. At local commit `54d09fb660d8e97ff4495fe05fba71aefe803baa`, the adapter normalizes `states: []` to an empty map only for a numeric receipt count of zero. The regression checks that a nonempty array, a nonzero or string count, missing/null state counts and an invalid sibling field still fail closed. All 61 ledger and gateway tests passed on disposable Redis with intercepted provider traffic, with zero skips. Server type checking passed.
+
+At 16:02 UTC on December 3 the normal CLI inspected the paused pool successfully. The operator resumed it once within its original window, then the normal opening inspection confirmed an active, incident-free pool with empty state counts and zero balances. The existing one-shot CLI used the synthetic first-decision fixture through the qualified gateway. A process-local observer forwarded the SDK requests, counted them and captured only allowlisted response metadata.
+
+| Provider and ledger evidence | Actual result |
+| --- | --- |
+| Token count | One `POST /v1/responses/input_tokens`, HTTP 401 `invalid_api_key`, 935 ms to response headers. No token count returned. |
+| Generation | Zero `POST /v1/responses` requests, zero retries. The one-shot CLI took 3,849 ms including startup, the marker, Redis preflight and the failed count. |
+| Contract and usage | Configured global `gpt-6-astra`, default tier, implicit 30-minute cache, 8,000 input and 600 output caps, SDK retries zero. No model, serving tier, input/output/cache/reasoning usage, schema result, generation latency or count comparison was returned. |
+| Application accounting | The decision ceiling was 130,000 micro-USD. Count rejection preceded admission. No reservation, final hold, dispatch receipt or settlement was created. Fixed and floating balances were each zero calls, zero tokens and zero estimated micro-USD. |
+| Cleanup | Post-attempt inspection found zero receipts. The sealed scratch read confirmed the pause at **16:02:34 UTC**, incident false. The bootstrap witness, consumed attempt marker and private evidence were retained. The temporary provider handoff was removed. No expiry or reap command is pending. |
+| Provider billing | The owner's $0.00 dashboard reading predates the attempt. Post-attempt provider billing remains unverified. |
+
+The resumed sequence used eight scratch REST commands within the same UUID, bringing the total for both phases to sixteen. The first count consumed the authorized attempt even though authentication failed. The returned error does not identify why the presented secret was invalid. Securely verify the complete active credential associated with the project before seeking fresh authorization for another count. Preserve this UUID's consumed marker. Verification of provider usage, schema, settlement, count parity and billing awaits separate evidence.
 
 ### 4. Separate website activation and rollback
 
