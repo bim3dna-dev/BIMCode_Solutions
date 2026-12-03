@@ -236,8 +236,17 @@ function client(command, identity) {
           : { status, state: parsed(states, result.state) };
       }
       if (status !== successes[action]) throw new Error();
-      if (status === "inspected")
-        return { status, data: parsed(inspection, result.data) };
+      if (status === "inspected") {
+        const data = result.data;
+        // Upstash can encode the empty Lua table of receipt-state counts as [].
+        if (
+          data?.count === 0 &&
+          Array.isArray(data.states) &&
+          data.states.length === 0
+        )
+          data.states = {};
+        return { status, data: parsed(inspection, data) };
+      }
       if (status === "released" || status === "pruned")
         return { status, count: parsed(count, result.count) };
       if (status === "granted" || status === "found") {

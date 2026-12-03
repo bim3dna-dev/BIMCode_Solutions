@@ -181,6 +181,38 @@ describe(
       if (ownerRoot) rmSync(ownerRoot, { recursive: true, force: true });
     });
 
+    it("accepts an empty array of state counts only for an inspection with zero receipts", async () => {
+      const f = fixture();
+      await f.start();
+      const snapshot = await f.inspect();
+      const inspect = (overrides) =>
+        createBudgetAdministration(
+          async (args) =>
+            JSON.stringify({
+              status: "inspected",
+              nonce: args.at(-1),
+              data: { ...snapshot, ...overrides },
+            }),
+          binding,
+          () => true,
+        ).inspect();
+
+      assert.deepEqual(await inspect({ states: [] }), {
+        status: "inspected",
+        data: { ...snapshot, states: {} },
+      });
+      for (const invalid of [
+        { count: 1, states: [] },
+        { count: "0", states: [] },
+        { states: ["SETTLED"] },
+        { states: null },
+        { states: undefined },
+        { states: [], paused: "false" },
+      ]) {
+        assert.deepEqual(await inspect(invalid), { status: "indeterminate" });
+      }
+    });
+
     it("requires owner initialization and activation, fences openings and never resets an existing ledger", async () => {
       const f = fixture(),
         l = f.ledger(),
