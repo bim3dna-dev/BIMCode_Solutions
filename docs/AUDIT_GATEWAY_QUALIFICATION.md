@@ -1,6 +1,6 @@
 # Audit inference gateway and M4.3D qualification
 
-**Current verdict, December 4, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed one live synthetic decision on a fresh scratch UUID. Count parity, schema and settlement passed. Release of the undispatched final hold and provider billing reconciliation remain pending. Hosted failover durability and Vercel packaging remain open. [December 4 provider evidence](#december-4-live-provider-qualification) · [December 3 authentication result](#d2-live-provider-attempt) · [Hosted Redis evidence](#hosted-redis-evidence)
+**Current verdict, December 4, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed one live synthetic decision, including count parity, schema validation and settlement. Redis cleanup released the undispatched final hold and confirmed the pool remains paused. Provider billing reconciliation, hosted failover durability and Vercel packaging remain open. [December 4 provider evidence](#december-4-live-provider-qualification) · [Observed cleanup](#december-4-redis-only-cleanup) · [December 3 authentication result](#d2-live-provider-attempt) · [Hosted Redis evidence](#hosted-redis-evidence)
 
 ## Call inventory
 
@@ -232,7 +232,9 @@ All HTTP responses in the Windows replay came from local test doubles. No hosted
 
 The host saved the evidence and bootstrap witness in this run's private owner directory, retained the consumed attempt marker and removed the temporary handoff. The earlier failed run and both D.1 scratch records remain separate.
 
-**Remaining cleanup.** The final hold was created at 08:49:08 UTC and expires at **2026-12-04 09:19:08 UTC (10:19:08 Sarajevo)**. At or after expiry, use a fresh, separately authorized Redis-only window and the existing private `AUDIT_QUALIFICATION_REDIS_URL`, `AUDIT_QUALIFICATION_REDIS_TOKEN` and `AUDIT_QUALIFICATION_OWNER_DIR` settings. Keep the pool paused. Run these two helper commands once and record the result.
+#### December 4 Redis-only cleanup
+
+The final hold was created at 08:49:08 UTC and expired at **2026-12-04 09:19:08 UTC (10:19:08 Sarajevo)**. The Windows runner confirmed expiry and started the separately authorized cleanup at 09:19:29 UTC. It executed these commands once on the same paused UUID.
 
 ```powershell
 $run = '0254652a-dbd9-44ab-8d4d-6b11f631e445'
@@ -243,7 +245,9 @@ if ($LASTEXITCODE -ne 0) { throw 'Reap was not acknowledged. Preserve the receip
 node scripts/qualify-budget-store.js inspect $run
 ```
 
-Expect one released hold, one `SETTLED` decision, one `RELEASED` final, zero floating balances, and the same fixed usage and estimate. The post-expiry outcome awaits that inspection.
+**Verified at 09:19:32 UTC on the Redis clock.** Reap acknowledged one release. Inspection reported one `RELEASED` receipt and one `SETTLED` receipt. The pre-cleanup owner record identified the only held receipt as the $0.35 undispatched final. Floating balances fell from one slot, 16,000 tokens and 350,000 estimated micro-USD to zero in all three fields. The decision retained one fixed call, 568 tokens and 8,120 estimated micro-USD ($0.008120). The pool remained paused with its incident flag clear.
+
+Each command used one Redis REST request and returned HTTP 200. Cleanup made zero OpenAI requests. The runner saved the result separately in the UUID's private owner directory and removed the temporary Redis-only handoff. The earlier scratch pool and its consumed marker were untouched. No hold cleanup remains for this UUID. Actual provider billing reconciliation is pending.
 
 ### 4. Separate website activation and rollback
 
