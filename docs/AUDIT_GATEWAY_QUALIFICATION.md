@@ -1,6 +1,6 @@
 # Audit inference gateway and M4.3D qualification
 
-**Current verdict, December 3, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed the corrected scratch inspection and is **BLOCKED at OpenAI authentication**. Its single count request returned HTTP 401 `invalid_api_key`. It sent zero generations. Scratch cleanup is complete. Hosted failover durability and Vercel packaging remain open. [Hosted Redis evidence](#hosted-redis-evidence) · [D.2 live provider attempt](#d2-live-provider-attempt)
+**Current verdict, December 4, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed one live synthetic decision on a fresh scratch UUID. Count parity, schema and settlement passed. Release of the undispatched final hold and provider billing reconciliation remain pending. Hosted failover durability and Vercel packaging remain open. [December 4 provider evidence](#december-4-live-provider-qualification) · [December 3 authentication result](#d2-live-provider-attempt) · [Hosted Redis evidence](#hosted-redis-evidence)
 
 ## Call inventory
 
@@ -216,6 +216,34 @@ The owner separately confirmed an **enforced $1 monthly limit on the project `BI
 | Correction and regression | The qualification entry point rejects invalid raw project-key syntax or nonblank SDK custom headers before any Redis or provider operation. The handoff creation block gives an immediate copy-format error. A correctly shaped value still needs provider authentication. Two focused gateway tests passed. The four passing Windows CLI scenarios covered valid input, a simulated count 401, a missing dedicated key with an ambient key present, and a custom-header override. The simulated 401 produced no retry, generation or reservation. |
 
 All HTTP responses in the Windows replay came from local test doubles. No hosted Redis or OpenAI request was made. The consumed UUID, its paused scratch pool and its owner evidence remain untouched. For one fresh retry, recreate only the private handoff using the PowerShell block and supply current key metadata if the credential changed. A new UUID, owner record and short execution window are created only after fresh explicit authorization for at most one count and one decision within the $0.13 estimate. [Windows handoff block](#d2-windows-handoff-and-preflight)
+
+#### December 4 live provider qualification
+
+**PASS for the authorized synthetic decision** on `feature/m4-api-budget`, commit `39fec85e5b2b27251eccdf16aa19af7b76fd7470`. From 08:49:01 to 08:49:16 UTC the Windows runner used fresh scratch UUID `0254652a-dbd9-44ab-8d4d-6b11f631e445`. It matched the decrypted handoff to the dedicated Project ID and the masked key suffix from the owner's dashboard, verified the shared Redis origin and used the existing one-shot CLI. The owner confirmed the project-level $1 enforced monthly limit. The separate key-level $1 cap comes from the key dashboard. The latest available Redis headroom readings were the owner's December 3 readings.
+
+| Hosted observation | Result |
+| --- | --- |
+| Opening inspection | Active, incident-free pool, no receipts, zero fixed and floating balances. Preview and Production allowances were zero. |
+| Count and admission | One `POST /v1/responses/input_tokens`, HTTP 200 in 1,820 ms to headers. The full counted request was 507 input tokens against the 8,000 cap. Admission and claim took 352 ms. The decision reserved 130,000 micro-USD with a 600-token output cap. |
+| Generation and schema | One `POST /v1/responses`, HTTP 200 in 5,046 ms to headers, 5,051 ms over the gateway provider stage. The completed response returned `gpt-6-astra`, default serving tier, and a schema-valid `needs_clarification` decision. Zero retries. |
+| Usage and cache | 507 input matched the count, 61 output, 568 total, zero cached input and zero reasoning tokens. The response confirmed implicit 30-minute caching and explicitly reported zero cache writes for both 30 minutes and 12 hours. This sample exercised neither cache-write pricing nor final-assessment count parity. |
+| Settlement | Acknowledged in 286 ms with 44,900 ms of deadline headroom. The settled decision booked one call, 568 tokens and 8,120 estimated micro-USD ($0.008120) on the qualified price card. Actual provider billing reconciliation is pending. |
+| Closing state | The sealed read verified the pause at 08:49:15 UTC with no incident. One decision was `SETTLED` and one undispatched final was `HELD` for one slot, 16,000 tokens and 350,000 estimated micro-USD. The run used 12 scratch REST requests including the closing read. |
+
+The host saved the evidence and bootstrap witness in this run's private owner directory, retained the consumed attempt marker and removed the temporary handoff. The earlier failed run and both D.1 scratch records remain separate.
+
+**Remaining cleanup.** The final hold was created at 08:49:08 UTC and expires at **2026-12-04 09:19:08 UTC (10:19:08 Sarajevo)**. At or after expiry, use a fresh, separately authorized Redis-only window and the existing private `AUDIT_QUALIFICATION_REDIS_URL`, `AUDIT_QUALIFICATION_REDIS_TOKEN` and `AUDIT_QUALIFICATION_OWNER_DIR` settings. Keep the pool paused. Run these two helper commands once and record the result.
+
+```powershell
+$run = '0254652a-dbd9-44ab-8d4d-6b11f631e445'
+$env:AUDIT_QUALIFICATION_CONFIRM = $run
+$env:AUDIT_QUALIFICATION_UNTIL = [DateTimeOffset]::UtcNow.AddMinutes(10).ToString('o')
+node scripts/qualify-budget-store.js reap $run
+if ($LASTEXITCODE -ne 0) { throw 'Reap was not acknowledged. Preserve the receipts.' }
+node scripts/qualify-budget-store.js inspect $run
+```
+
+Expect one released hold, one `SETTLED` decision, one `RELEASED` final, zero floating balances, and the same fixed usage and estimate. The post-expiry outcome awaits that inspection.
 
 ### 4. Separate website activation and rollback
 
