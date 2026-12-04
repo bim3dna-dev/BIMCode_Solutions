@@ -1,5 +1,9 @@
 # BIMCode Solutions — Project State
 
+## 2026-12-04 — Local Vercel function packaging
+
+**PASS for both local artifacts** built from `df9f1e53362756d34193673b072ed874fd7cf395`. In separate processes restricted to their own standalone function directory, the interview and analyze handlers each read the packaged `server/audit/budget-ledger.lua` and sent its verified contents to an intercepted Redis preflight. With the asset withheld, both stopped before preflight. The checks made zero hosted Redis or OpenAI requests. Both generated manifests specify 60 seconds against the 53-second application deadline. Hosted Preview configuration and deadline behavior remain unverified. Provider billing reconciliation awaits the cost export. [Function artifacts and execution evidence](docs/AUDIT_GATEWAY_QUALIFICATION.md#local-vercel-function-packaging)
+
 ## 2026-12-04 — M4.3D.2 bounded provider run
 
 **PASS for one live synthetic interview decision.** On `feature/m4-api-budget` at `39fec85e5b2b27251eccdf16aa19af7b76fd7470`, the Windows runner matched the fresh encrypted handoff to the dedicated qualification project and key. One input-token count and one generation returned HTTP 200 with zero retries. The count and generation each reported 507 input tokens. `gpt-6-astra` returned 61 output tokens on the default tier, 568 total tokens and a schema-valid `needs_clarification` decision. Cached input, both cache-write durations and reasoning tokens were zero. The provider confirmed the requested 30-minute cache policy.

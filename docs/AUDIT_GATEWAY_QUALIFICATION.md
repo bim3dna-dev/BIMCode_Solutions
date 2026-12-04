@@ -1,6 +1,6 @@
 # Audit inference gateway and M4.3D qualification
 
-**Current verdict, December 4, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed one live synthetic decision, including count parity, schema validation and settlement. Redis cleanup released the undispatched final hold and confirmed the pool remains paused. Provider billing reconciliation, hosted failover durability and Vercel packaging remain open. [December 4 provider evidence](#december-4-live-provider-qualification) · [Observed cleanup](#december-4-redis-only-cleanup) · [December 3 authentication result](#d2-live-provider-attempt) · [Hosted Redis evidence](#hosted-redis-evidence)
+**Current verdict, December 4, 2026.** M4.3C passed offline gateway qualification and M4.3D.1 passed both hosted Redis drills. M4.3D.2 passed one live synthetic decision, including count parity, schema validation and settlement. Redis cleanup released the undispatched final hold and confirmed the pool remains paused. Both Audit functions passed local Vercel packaging checks. Preview verification, provider billing reconciliation and hosted failover durability remain open. [Function packaging](#local-vercel-function-packaging) · [December 4 provider evidence](#december-4-live-provider-qualification) · [Observed cleanup](#december-4-redis-only-cleanup) · [December 3 authentication result](#d2-live-provider-attempt) · [Hosted Redis evidence](#hosted-redis-evidence)
 
 ## Call inventory
 
@@ -249,8 +249,25 @@ node scripts/qualify-budget-store.js inspect $run
 
 Each command used one Redis REST request and returned HTTP 200. Cleanup made zero OpenAI requests. The runner saved the result separately in the UUID's private owner directory and removed the temporary Redis-only handoff. The earlier scratch pool and its consumed marker were untouched. No hold cleanup remains for this UUID. Actual provider billing reconciliation is pending.
 
+### Local Vercel function packaging
+
+**Build and configuration inspection, December 4.** A disposable checkout of `df9f1e53362756d34193673b072ed874fd7cf395` built successfully with the repository's Vite configuration and `vercel.json`. The checkout had no linked Vercel settings. The local Preview build used synthetic Vite project metadata, Node 24.x and empty Preview variables. The native Windows CLI encountered a builder-cache symlink permission error. The official JavaScript CLI 68.6.0 completed `build --standalone` with `@vercel/node` 36.0.0 and emitted Build Output API v3 artifacts.
+
+| Route | Generated directory under `.vercel/output/functions/` | Manifest handler | Manifest duration |
+| --- | --- | --- | --- |
+| `/api/audit/interview` | `api/audit/interview.func` | `api/audit/interview.js` | 60 s |
+| `/api/audit/analyze` | `api/audit/analyze.func` | `api/audit/analyze.js` | 60 s |
+
+Each `.vc-config.json` specifies `nodejs24.x`. Each function contains its own `server/audit/budget-ledger.lua`. The manifests agree with the repository's 60-second setting. The handler starts a 53-second deadline at request entry and passes it to the gateway, leaving a configured 7-second margin. Hosted timeout enforcement and assessment latency still require Preview evidence.
+
+**Packaged execution.** Each function directory was copied outside the disposable checkout and its manifest handler loaded in a fresh Node process with filesystem read permission limited to that directory. Neither copy contained filesystem links. Reads from the real checkout and archived build source were denied. A synthetic interview start and a synthetic ready-session assessment each read the Lua file once and reached the budget preflight. In both intercepted Redis `EVAL` commands the script bytes matched the packaged file and the local build input (SHA-256 `8c381c6a277f6c3d68e964efa5a06021986625aaff9d0f259861b628fb7528c9`). With Windows archive line endings normalized to LF, the digest also matched the committed blob.
+
+The test transport returned an unavailable ledger at preflight and both routes returned the expected HTTP 503. In separate fresh processes, temporarily withholding the packaged Lua produced `ENOENT` and zero budget preflights on each route. No packaging fix was required. All application transports were intercepted, with zero hosted Redis or OpenAI requests.
+
+**Remaining Preview check.** On a separately authorized Preview build of this revision, compare its actual Node runtime, handler and 60-second duration for each route, verify the Lua is present and readable in both deployed functions, and measure assessment deadline headroom under the hosted runtime. Provider billing reconciliation remains pending until the cost export is available.
+
 ### 4. Separate website activation and rollback
 
-M4.3D qualification cannot open the website pool. A later owner-approved cutover requires hosted durability/quota evidence, actual returned count/tier/cache/billing evidence, Vercel packaging of `budget-ledger.lua`, Preview deadline evidence for assessments, a durable independent witness and verified outstanding/opening balances. Drain older deployments and external key users, fence their credentials, then limit a dedicated website project credential to the guarded release. Confirm all aliases, the existing WAF and owner kill switch before admitting grants under the approved policy. Existing Production mailbox delivery acceptance remains separate.
+M4.3D qualification cannot open the website pool. A later owner-approved cutover requires hosted durability/quota evidence, actual returned count/tier/cache/billing evidence, confirmation of the local Lua packaging result on Preview, Preview deadline evidence for assessments, a durable independent witness and verified outstanding/opening balances. Drain older deployments and external key users, fence their credentials, then limit a dedicated website project credential to the guarded release. Confirm all aliases, the existing WAF and owner kill switch before admitting grants under the approved policy. Existing Production mailbox delivery acceptance remains separate.
 
 To roll back, pause the shared ledger and close the deployment gate, preserve pending receipts and allow settlement, then reconcile the provider project. Fence funded credentials before restoring any database or deploying older code. Resume only against a verified current snapshot and owner-authorized binding. Missing state, unresolved accounting or a possible unfenced restore keeps funded operation closed.
