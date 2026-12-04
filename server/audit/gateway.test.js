@@ -258,6 +258,62 @@ async function denied(response, expected = 503) {
   );
   return text;
 }
+
+function clearCustomHeaders(t) {
+  const saved = process.env.OPENAI_CUSTOM_HEADERS;
+  delete process.env.OPENAI_CUSTOM_HEADERS;
+  t.after(() => {
+    if (saved === undefined) delete process.env.OPENAI_CUSTOM_HEADERS;
+    else process.env.OPENAI_CUSTOM_HEADERS = saved;
+  });
+}
+
+it("rejects malformed qualification credentials and ambient SDK headers before consuming the attempt", async (t) => {
+  clearCustomHeaders(t);
+  const run = randomUUID();
+  const key = "sk-proj-test-only";
+  let transportCalls = 0;
+  const unexpectedCall = async () => {
+    transportCalls++;
+    throw new Error("unexpected store or provider call");
+  };
+  const attempt = (apiKey) =>
+    qualificationDecision(
+      {
+        AUDIT_QUALIFICATION_CONFIRM: run,
+        AUDIT_QUALIFICATION_UNTIL: new Date(Date.now() + 600_000).toISOString(),
+        AUDIT_QUALIFICATION_OPENAI_KEY: apiKey,
+        AUDIT_QUALIFICATION_PROJECT_ID: "proj_fixture",
+        AUDIT_QUALIFICATION_HMAC_KEY: env.AUDIT_BUDGET_HMAC_KEY,
+      },
+      run,
+      toModelWorkflow(validInput()),
+      { command: unexpectedCall, fetcher: unexpectedCall },
+    );
+  for (const malformed of [
+    undefined,
+    "",
+    " " + key,
+    key + "\n",
+    "sk-proj-test only",
+    '"' + key + '"',
+    "'" + key + "'",
+    "`" + key + "`",
+    "Bearer " + key,
+    "OPENAI_API_KEY=" + key,
+    "key_tracking",
+    "sk-…1234",
+    "sk-proj-...1234",
+    "sk-proj-****1234",
+    "System.Security.SecureString",
+  ]) {
+    await assert.rejects(attempt(malformed));
+  }
+  process.env.OPENAI_CUSTOM_HEADERS = "Authorization: Bearer synthetic-override";
+  await assert.rejects(attempt(key));
+  assert.equal(transportCalls, 0);
+});
+
 describe(
   "gateway, session CAS and real Redis ledger with intercepted SDK HTTP",
   { skip: !redisAvailable && "requires disposable Redis" },
@@ -722,7 +778,8 @@ describe(
         if (op === "claim") assert.equal(s.states.UNCERTAIN, 1);
       }
     });
-    it("the dedicated qualification mode permits a single synthetic decision and cannot reach either website namespace", async () => {
+    it("the dedicated qualification mode permits a single synthetic decision and cannot reach either website namespace", async (t) => {
+      clearCustomHeaders(t);
       const f = await fixture(),
         run = randomUUID(),
         keys = [];
@@ -757,14 +814,27 @@ describe(
       const privateEnv = {
         AUDIT_QUALIFICATION_CONFIRM: run,
         AUDIT_QUALIFICATION_UNTIL: new Date(Date.now() + 600000).toISOString(),
-        AUDIT_QUALIFICATION_OPENAI_KEY: "unit-test-placeholder",
+        AUDIT_QUALIFICATION_OPENAI_KEY: "sk-proj-test-only",
         AUDIT_QUALIFICATION_PROJECT_ID: "test-project",
         AUDIT_QUALIFICATION_HMAC_KEY: env.AUDIT_BUDGET_HMAC_KEY,
       };
       const records = [],
         opts = {
           command: transport,
-          fetcher: f.fetcher,
+          fetcher: (url, init) => {
+            const headers = new Headers(init.headers);
+            assert.ok(
+              headers.get("authorization") ===
+                "Bearer " + privateEnv.AUDIT_QUALIFICATION_OPENAI_KEY,
+              "the SDK must use the dedicated credential exactly once",
+            );
+            assert.ok(
+              headers.get("openai-project") ===
+                privateEnv.AUDIT_QUALIFICATION_PROJECT_ID,
+            );
+            assert.equal(headers.has("openai-organization"), false);
+            return f.fetcher(url, init);
+          },
           evidence: (m) => records.push(m),
         },
         wf = toModelWorkflow(validInput());

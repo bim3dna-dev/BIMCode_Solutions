@@ -453,13 +453,18 @@ export async function qualificationDecision(
 ) {
   const start = now(),
     until = Date.parse(env.AUDIT_QUALIFICATION_UNTIL ?? "");
+  const apiKey = env.AUDIT_QUALIFICATION_OPENAI_KEY;
   if (
     env.VERCEL === "1" ||
     env.AUDIT_QUALIFICATION_CONFIRM !== runId ||
     !Number.isFinite(until) ||
     until <= start ||
     until > start + 900_000 ||
-    !env.AUDIT_QUALIFICATION_PROJECT_ID?.trim()
+    !env.AUDIT_QUALIFICATION_PROJECT_ID?.trim() ||
+    typeof apiKey !== "string" ||
+    !/^sk-proj-[A-Za-z0-9_-]+$/.test(apiKey) ||
+    // The SDK reads these headers from the process even with an explicit apiKey.
+    process.env.OPENAI_CUSTOM_HEADERS?.trim()
   )
     throw unavailable();
   const store = qualificationStore(
@@ -472,7 +477,7 @@ export async function qualificationDecision(
   );
   const scoped = configuredGateway(
     {
-      OPENAI_API_KEY: env.AUDIT_QUALIFICATION_OPENAI_KEY,
+      OPENAI_API_KEY: apiKey,
       OPENAI_PROJECT_ID: env.AUDIT_QUALIFICATION_PROJECT_ID,
       AUDIT_BUDGET_HMAC_KEY: env.AUDIT_QUALIFICATION_HMAC_KEY,
       AUDIT_BUDGET_GENERATION: runId,

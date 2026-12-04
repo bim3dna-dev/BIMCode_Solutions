@@ -125,7 +125,7 @@ Before creating a run, save or identify dated redacted evidence outside the chec
 - In the dedicated project's **Limits → Spend → Edit spend limit**, verify the saved monthly limit is **$1** with **Enforce a hard limit** enabled. In the same project verify the key assignment, model and Responses permissions, available spend and absence of unrelated callers. Keep the key secret. An owner-supplied observation should identify which settings the owner actually saw. [OpenAI spend controls](https://developers.openai.com/api/docs/guides/spend-limits)
 - For `bimcode-audit-shared`, record current monthly commands used or remaining and current data size or free storage. The D.1 figures are plan ceilings. The ordinary success path through post-expiry inspection takes **13 outer Redis commands** (3 prepare, 1 opening inspection, 5 one-shot gateway, 1 closing inspection, 1 pause, 1 reap, 1 final inspection). Twelve are Lua scripts with at most six inner Redis calls each. A failed settlement can add an uncertainty write. Allow headroom for concurrent database users. The three new key names plus their values fit within **524,648 logical bytes** at the ledger's maximum serialized size, before database overhead. [Upstash usage metrics](https://upstash.com/docs/redis/howto/metrics-and-charts)
 
-Use private Windows PowerShell under the same Windows account as the host runner. The block writes only the temporary handoff. Windows encrypts its three SecureString fields for this user and machine. This block passed a synthetic, in-memory CLIXML round trip on the host without writing a file. The existing owner directory and any existing handoff are preserved.
+For a fresh handoff, use private Windows PowerShell under the same Windows account as the runner. Select `BIMCode-M43D2-Qualification` and copy its Project ID from Settings. At the key prompt, paste the complete active project secret from its original private copy. The masked key and tracking ID on the API Keys details screen cannot reconstruct it. If the full secret is unavailable, the owner must provision a replacement in that project and verify its own key-level controls. The block writes only the temporary handoff. Windows encrypts its three SecureString fields for this user and machine.
 
 ```powershell
 $ErrorActionPreference = 'Stop'
@@ -136,13 +136,16 @@ if (Test-Path -LiteralPath $handoffPath) { throw 'D.2 handoff already exists' }
 
 $projectId = (Read-Host 'Dedicated OpenAI qualification project ID').Trim()
 if (!$projectId) { throw 'Project ID missing' }
-$openaiKey = Read-Host 'Key assigned to that dedicated project' -AsSecureString
+$openaiKey = Read-Host 'Paste the complete raw secret for that project (masked input)' -AsSecureString
 $redisToken = Read-Host 'bimcode-audit-shared REST write token' -AsSecureString
 $bytes = New-Object byte[] 32
 $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
 $hmac = $null
 try {
-    if (!$openaiKey.Length -or !$redisToken.Length) { throw 'A required credential is empty' }
+    if (!$redisToken.Length) { throw 'Redis credential is empty' }
+    $candidate = [Net.NetworkCredential]::new('qualification', $openaiKey).Password
+    if ($candidate -cnotmatch '\Ask-proj-[A-Za-z0-9_-]+\z') { throw 'Paste the raw project secret from its private source' }
+    $candidate = $null
     $rng.GetBytes($bytes)
     $hmac = ConvertTo-SecureString ([Convert]::ToBase64String($bytes)) -AsPlainText -Force
     [pscustomobject]@{
@@ -154,6 +157,7 @@ try {
         AUDIT_QUALIFICATION_OWNER_DIR   = $ownerDir
     } | Export-Clixml -LiteralPath $handoffPath -NoClobber
 } finally {
+    $candidate = $null
     [Array]::Clear($bytes, 0, $bytes.Length)
     $rng.Dispose()
     $openaiKey.Dispose()
@@ -162,7 +166,9 @@ try {
 }
 ```
 
-Supply the paths or readings for the redacted account evidence separately. The host runner assigns `Import-Clixml -LiteralPath $handoffPath` to a variable, binds the six fields to its process environment privately and verifies the project, Redis origin and owner directory before opening a fresh UUID/window. It executes the prepare, inspection and one-shot commands in steps 3–5 above as children of that same PowerShell process. The owner only needs to prepare the handoff. Preserve the dated evidence, bootstrap witness and attempt marker. Remove only the temporary handoff once its credentials are no longer needed.
+Supply redacted account evidence separately. The runner assigns `Import-Clixml -LiteralPath $handoffPath` to a variable and privately extracts each SecureString with `[Net.NetworkCredential]::new('qualification', $secure).Password`. It sets the six qualification variables in that same PowerShell process and checks the Project ID, masked key suffix, Redis origin and owner directory. The SDK adds the authentication scheme. Supply only the raw key. Use `$env:OPENAI_CUSTOM_HEADERS = $null` to clear inherited SDK headers in that private process.
+
+Creating the handoff is offline preparation. After fresh explicit authorization, the runner starts the existing preparation, inspection and one-shot CLI as children of the process that imported the handoff, using a new scratch UUID, owner record and time window. Remove the temporary handoff when the credentials are no longer needed. Preserve the earlier consumed UUID and its evidence.
 
 #### D.2 hosted opening inspection
 
@@ -195,6 +201,21 @@ At 16:02 UTC on December 3 the normal CLI inspected the paused pool successfully
 | Provider billing | The owner's $0.00 dashboard reading predates the attempt. Post-attempt provider billing remains unverified. |
 
 The resumed sequence used eight scratch REST commands within the same UUID, bringing the total for both phases to sixteen. The first count consumed the authorized attempt even though authentication failed. The returned error does not identify why the presented secret was invalid. Securely verify the complete active credential associated with the project before seeking fresh authorization for another count. Preserve this UUID's consumed marker. Verification of provider usage, schema, settlement, count parity and billing awaits separate evidence.
+
+#### D.2 offline authentication diagnosis
+
+**The live 401 establishes that OpenAI rejected the presented credential. Its cause remains unresolved.** The handoff was removed after the attempt. The Project ID and masked suffix matched the key-details screenshot, but those fields cannot establish the original secret's complete contents or validity.
+
+The owner separately confirmed an **enforced $1 monthly limit on the project `BIMCode-M43D2-Qualification` itself**. The previously matched screenshot documents a **$1 monthly cap on the individual key** and $0.00 of pre-attempt key spend. The project-level confirmation is the owner's observation. The screenshot and the run-specific approval concern the key-level control.
+
+| Offline check | Observed result |
+| --- | --- |
+| Windows handoff and npm inheritance | The documented block exported synthetic SecureStrings to a disposable CLIXML file. Same-account import and `[Net.NetworkCredential]::new('qualification', $secure).Password` recovered the original bytes. The parent replaced stale qualification values before launching the real npm CLI. The synthetic Redis credential stayed on its separate intercepted path. |
+| SDK 7.15.0 count and generation | At the fetch boundary, both synthetic POSTs used the original test secret with exactly one SDK-added Bearer prefix, the dedicated project header and no organization header. Their destinations were the global `/v1/responses/input_tokens` and `/v1/responses` endpoints on `api.openai.com`. Stale ordinary API key, admin key, base URL, model, project and organization settings did not override the qualification settings. An absent dedicated key failed before the attempt marker. |
+| Defects reproduced before correction | The qualification entry point accepted quoted, whitespace-containing, Markdown-wrapped, assignment, already-prefixed, masked and tracking-ID inputs. The SDK could also override authentication and tenant headers via the process's `OPENAI_CUSTOM_HEADERS`. The recorded live runner removed inherited `OPENAI_*` settings before launching npm. There is no evidence that either defect caused that 401. |
+| Correction and regression | The qualification entry point rejects invalid raw project-key syntax or nonblank SDK custom headers before any Redis or provider operation. The handoff creation block gives an immediate copy-format error. A correctly shaped value still needs provider authentication. Two focused gateway tests passed. The four passing Windows CLI scenarios covered valid input, a simulated count 401, a missing dedicated key with an ambient key present, and a custom-header override. The simulated 401 produced no retry, generation or reservation. |
+
+All HTTP responses in the Windows replay came from local test doubles. No hosted Redis or OpenAI request was made. The consumed UUID, its paused scratch pool and its owner evidence remain untouched. For one fresh retry, recreate only the private handoff using the PowerShell block and supply current key metadata if the credential changed. A new UUID, owner record and short execution window are created only after fresh explicit authorization for at most one count and one decision within the $0.13 estimate. [Windows handoff block](#d2-windows-handoff-and-preflight)
 
 ### 4. Separate website activation and rollback
 
